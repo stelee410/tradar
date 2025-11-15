@@ -36,6 +36,12 @@ STRATEGIES = {
     'AI Sentiment Strategy': AISentimentStrategy,
 }
 
+# 支持做空的策略列表
+STRATEGIES_WITH_SHORT = {
+    'MACD Strategy',
+    'AI Sentiment Strategy',
+}
+
 # 策略参数定义（参数名、中文名、默认值、最小值、最大值、描述）
 # 注意：所有周期参数已调整为日线K线
 STRATEGY_PARAMS = {
@@ -208,6 +214,8 @@ class BacktestGUI:
         strategy_combo.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=5)
         # 绑定策略选择变化事件
         strategy_combo.bind('<<ComboboxSelected>>', self.on_strategy_changed)
+        # 初始化时也调用一次，设置初始状态
+        self.root.after(100, self._on_strategy_changed)
         row += 1
 
         # 股票代码
@@ -265,6 +273,17 @@ class BacktestGUI:
             variable=self.plot_var
         )
         plot_check.grid(row=row, column=1, sticky=tk.W, pady=5)
+        row += 1
+
+        # 是否允许做空
+        self.allow_short_var = tk.BooleanVar(value=False)
+        self.short_check = ttk.Checkbutton(
+            frame,
+            text="Allow Short Selling",
+            variable=self.allow_short_var,
+            state='disabled'  # 默认禁用
+        )
+        self.short_check.grid(row=row, column=1, sticky=tk.W, pady=5)
 
         return frame
 
@@ -316,6 +335,19 @@ class BacktestGUI:
     def on_strategy_changed(self, event=None):
         """策略选择改变时的回调"""
         self.update_strategy_params()
+        # 更新做空选项的可用状态
+        self._on_strategy_changed()
+    
+    def _on_strategy_changed(self, event=None):
+        """当策略选择改变时调用，更新做空选项的可用状态"""
+        strategy_name = self.strategy_var.get()
+        if strategy_name in STRATEGIES_WITH_SHORT:
+            # 策略支持做空，启用做空选项
+            self.short_check.config(state='normal')
+        else:
+            # 策略不支持做空，禁用做空选项并取消勾选
+            self.allow_short_var.set(False)
+            self.short_check.config(state='disabled')
 
     def update_strategy_params(self):
         """根据选中的策略更新参数输入框"""
@@ -878,21 +910,24 @@ class BacktestGUI:
             initial_cash = float(self.initial_cash_var.get())
             commission = float(self.commission_var.get())
             plot = self.plot_var.get()
+            allow_short = self.allow_short_var.get()
 
             # 特殊处理AI MACD策略
             if strategy_name == 'AI MACD Strategy':
-                self._run_ai_macd_backtest(symbol, start_date, end_date, initial_cash, commission, plot)
+                self._run_ai_macd_backtest(symbol, start_date, end_date, initial_cash, commission, plot, allow_short)
                 return
             
             # 特殊处理AI Sentiment策略（需要实时输出）
             if strategy_name == 'AI Sentiment Strategy':
-                self._run_ai_sentiment_backtest(symbol, start_date, end_date, initial_cash, commission, plot)
+                self._run_ai_sentiment_backtest(symbol, start_date, end_date, initial_cash, commission, plot, allow_short)
                 return
 
             strategy_class = STRATEGIES[strategy_name]
 
             # 获取策略参数
             strategy_params = self.get_strategy_params()
+            # 添加allow_short参数
+            strategy_params['allow_short'] = allow_short
 
             # 显示策略参数
             params_info = f"\nStrategy Parameters:\n"
@@ -918,7 +953,8 @@ class BacktestGUI:
                     end_date=end_date,
                     initial_cash=initial_cash,
                     commission=commission,
-                    plot=False
+                    plot=False,
+                    allow_short=allow_short
                 )
 
             # 显示输出
@@ -985,7 +1021,7 @@ class BacktestGUI:
             self.running = False
             self.root.after(0, lambda: self.run_button.config(state='normal'))
 
-    def _run_ai_macd_backtest(self, symbol, start_date, end_date, initial_cash, commission, plot):
+    def _run_ai_macd_backtest(self, symbol, start_date, end_date, initial_cash, commission, plot, allow_short=False):
         """运行AI优化的MACD回测"""
         try:
             # 1. 验证时间范围
@@ -1096,7 +1132,8 @@ class BacktestGUI:
                     initial_cash=initial_cash,
                     commission=commission,
                     plot=False,
-                    strategy_params=optimal_params
+                    strategy_params=optimal_params,
+                    allow_short=allow_short
                 )
 
             # 显示输出
@@ -1163,7 +1200,7 @@ class BacktestGUI:
             self.running = False
             self.root.after(0, lambda: self.run_button.config(state='normal'))
     
-    def _run_ai_sentiment_backtest(self, symbol, start_date, end_date, initial_cash, commission, plot):
+    def _run_ai_sentiment_backtest(self, symbol, start_date, end_date, initial_cash, commission, plot, allow_short=False):
         """运行AI Sentiment策略回测（支持实时输出）"""
         try:
             # 1. 显示开始信息
@@ -1174,6 +1211,8 @@ class BacktestGUI:
             
             # 获取策略参数
             strategy_params = self.get_strategy_params()
+            # 添加allow_short参数
+            strategy_params['allow_short'] = allow_short
             
             # 对于AI Sentiment策略，启用verbose_log以显示实时状态
             strategy_params['verbose_log'] = True
@@ -1236,7 +1275,8 @@ class BacktestGUI:
                             initial_cash=initial_cash,
                             commission=commission,
                             plot=False,
-                            strategy_params=strategy_params
+                            strategy_params=strategy_params,
+                            allow_short=allow_short
                         )
                         
                         engine_result[0] = engine

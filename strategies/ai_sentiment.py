@@ -39,6 +39,7 @@ class AISentimentStrategy(bt.Strategy):
 
         ('printlog', True),           # 打印交易日志
         ('verbose_log', True),        # 详细日志（命令行显示，GUI中会被过滤）
+        ('allow_short', False),       # 是否允许做空
     )
 
     def __init__(self):
@@ -75,6 +76,7 @@ class AISentimentStrategy(bt.Strategy):
         # Track orders and AI analysis
         self.order = None
         self.buy_price = None
+        self.short_price = None
         self.buy_comm = None
 
         # AI analysis state
@@ -90,14 +92,25 @@ class AISentimentStrategy(bt.Strategy):
 
         if order.status in [order.Completed]:
             if order.isbuy():
-                self.buy_price = order.executed.price
+                # 买入（可能是开多仓或平空仓）
+                if not self.position or self.position.size < 0:
+                    # 开多仓或平空仓
+                    self.buy_price = order.executed.price
+                    self.short_price = None
                 self.buy_comm = order.executed.comm
                 self.log(
                     f'BUY EXECUTED, Price: {order.executed.price:.2f}, '
                     f'Cost: {order.executed.value:.2f}, '
                     f'Comm: {order.executed.comm:.2f}'
                 )
-            else:  # Sell
+            else:  # 卖出（可能是平多仓或开空仓）
+                if not self.position or self.position.size > 0:
+                    # 平多仓
+                    self.buy_price = None
+                else:
+                    # 开空仓
+                    self.short_price = order.executed.price
+                    self.buy_price = None
                 self.log(
                     f'SELL EXECUTED, Price: {order.executed.price:.2f}, '
                     f'Cost: {order.executed.value:.2f}, '
@@ -408,7 +421,7 @@ class AISentimentStrategy(bt.Strategy):
 
         # Check if we are in the market
         if not self.position:
-            # Not in market, look for buy signal
+            # Not in market, look for trading signals
 
             # Buy conditions:
             # 1. AI suggests buy with high confidence
@@ -431,8 +444,30 @@ class AISentimentStrategy(bt.Strategy):
                         self.log(f"📈 BUY: {size} shares @ ${self.data.close[0]:.2f}")
                         self.order = self.buy(size=size)
 
-        else:
-            # In market, look for sell signals
+            # Short conditions (if allow_short is enabled):
+            # 1. AI suggests sell with high confidence
+            # 2. Confirm with technical indicators
+            elif (self.last_ai_signal == 'sell' and
+                  self.last_ai_confidence >= self.params.confidence_threshold and
+                  self.params.allow_short):
+
+                # Additional technical confirmation for short
+                technical_confirm_short = (
+                    self.rsi[0] > 30 and  # Not oversold
+                    self.sma_fast[0] < self.sma_slow[0] and  # Downtrend
+                    self.data.volume[0] > self.volume_sma[0] * 0.8  # Decent volume
+                )
+
+                if technical_confirm_short:
+                    # Short with 95% of available cash
+                    cash = self.broker.get_cash()
+                    size = int((cash * 0.95) / self.data.close[0])
+                    if size > 0:
+                        self.log(f"📉 SHORT: {size} shares @ ${self.data.close[0]:.2f}")
+                        self.order = self.sell(size=size)
+
+        elif self.position.size > 0:
+            # In long position, look for sell signals
 
             # Sell conditions:
             # 1. AI suggests sell with high confidence
@@ -464,6 +499,35 @@ class AISentimentStrategy(bt.Strategy):
             if sell_signal:
                 self.log(f"📉 SELL: {self.position.size} shares @ ${self.data.close[0]:.2f} ({sell_reason})")
                 self.order = self.sell(size=self.position.size)
+
+        elif self.position.size < 0:
+            # In short position, look for cover signals
+
+            cover_signal = False
+            cover_reason = ""
+
+            # AI-based cover
+            if (self.last_ai_signal == 'buy' and
+                self.last_ai_confidence >= self.params.confidence_threshold):
+                cover_signal = True
+                cover_reason = "AI Buy Signal"
+
+            # Technical-based cover
+            elif self.rsi[0] < 20:  # Severe oversold
+                cover_signal = True
+                cover_reason = "Oversold (RSI < 20)"
+
+            elif self.sma_fast[0] > self.sma_slow[0]:  # Trend reversal
+                cover_signal = True
+                cover_reason = "Trend Reversal"
+
+            elif self.short_price and self.data.close[0] > self.short_price * 1.05:  # 5% stop loss for short
+                cover_signal = True
+                cover_reason = "Stop Loss (+5%)"
+
+            if cover_signal:
+                self.log(f"📈 COVER: {abs(self.position.size)} shares @ ${self.data.close[0]:.2f} ({cover_reason})")
+                self.order = self.buy(size=abs(self.position.size))
 
     def stop(self):
         """Called at the end of backtest"""

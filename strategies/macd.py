@@ -18,6 +18,7 @@ class MACDStrategy(bt.Strategy):
         ('slow_period', 26),      # 慢速 EMA 周期 (日线)
         ('signal_period', 9),     # 信号线周期 (日线)
         ('printlog', True),       # 是否打印交易日志
+        ('allow_short', False),   # 是否允许做空
     )
     
     def __init__(self):
@@ -85,8 +86,8 @@ class MACDStrategy(bt.Strategy):
         
         # 检查是否持仓
         if not self.position:
-            # 未持仓，寻找买入信号
-            if self.crossover > 0:  # MACD 线上穿信号线
+            # 未持仓，寻找交易信号
+            if self.crossover > 0:  # MACD 线上穿信号线 - 买入信号
                 self.log(
                     f'BUY SIGNAL, MACD: {self.macd.macd[0]:.4f}, '
                     f'Signal: {self.macd.signal[0]:.4f}'
@@ -95,14 +96,31 @@ class MACDStrategy(bt.Strategy):
                 cash = self.broker.get_cash()
                 size = int((cash * 0.95) / self.data.close[0])
                 self.order = self.buy(size=size)
-        else:
-            # 已持仓，寻找卖出信号
+            elif self.crossover < 0 and self.params.allow_short:  # MACD 线下穿信号线 - 做空信号（如果允许）
+                self.log(
+                    f'SHORT SIGNAL, MACD: {self.macd.macd[0]:.4f}, '
+                    f'Signal: {self.macd.signal[0]:.4f}'
+                )
+                # 使用 95% 的可用资金做空
+                cash = self.broker.get_cash()
+                size = int((cash * 0.95) / self.data.close[0])
+                self.order = self.sell(size=size)
+        elif self.position.size > 0:
+            # 持有多头仓位，寻找卖出信号
             if self.crossover < 0:  # MACD 线下穿信号线
                 self.log(
                     f'SELL SIGNAL, MACD: {self.macd.macd[0]:.4f}, '
                     f'Signal: {self.macd.signal[0]:.4f}'
                 )
                 self.order = self.sell(size=self.position.size)
+        elif self.position.size < 0:
+            # 持有空头仓位，寻找平仓信号
+            if self.crossover > 0:  # MACD 线上穿信号线 - 平空仓
+                self.log(
+                    f'COVER SIGNAL, MACD: {self.macd.macd[0]:.4f}, '
+                    f'Signal: {self.macd.signal[0]:.4f}'
+                )
+                self.order = self.buy(size=abs(self.position.size))
     
     def stop(self):
         """回测结束时调用"""

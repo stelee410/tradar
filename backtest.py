@@ -10,16 +10,18 @@ from data_provider import fetch_stock_data
 class BacktestEngine:
     """回测引擎类"""
     
-    def __init__(self, initial_cash=10000.0, commission=0.001):
+    def __init__(self, initial_cash=10000.0, commission=0.001, allow_short=False):
         """
         初始化回测引擎
         
         Args:
             initial_cash: 初始资金
             commission: 佣金率（0.001 = 0.1%）
+            allow_short: 是否允许做空
         """
         self.initial_cash = initial_cash
         self.commission = commission
+        self.allow_short = allow_short
         self.cerebro = None
     
     def setup(self, strategy_class, data, strategy_params=None):
@@ -49,6 +51,13 @@ class BacktestEngine:
         
         # 设置佣金
         self.cerebro.broker.setcommission(commission=self.commission)
+        
+        # 如果允许做空，设置做空相关参数
+        if self.allow_short:
+            # 允许做空（不限制做空资金）
+            self.cerebro.broker.set_shortcash(False)
+            # 允许现金开仓（Cash on Close）
+            self.cerebro.broker.set_coc(True)
         
         # 添加分析器
         self.cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name='sharpe')
@@ -297,8 +306,8 @@ class BacktestEngine:
         )
 
 
-def run_backtest(strategy_class, symbol, start_date, end_date,
-                 initial_cash=10000.0, commission=0.001, plot=True, strategy_params=None):
+def run_backtest(strategy_class, symbol, start_date, end_date, 
+                 initial_cash=10000.0, commission=0.001, plot=True, strategy_params=None, allow_short=False):
     """
     便捷函数：运行完整的回测流程
     
@@ -323,6 +332,7 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
     print(f"Period: {start_date} to {end_date}")
     print(f"Initial Capital: ${initial_cash:,.2f}")
     print(f"Commission: {commission*100}%")
+    print(f"Allow Short Selling: {allow_short}")
     if strategy_params:
         print(f"Strategy Parameters: {strategy_params}")
     print(f"{'='*80}\n")
@@ -336,7 +346,7 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
         print(f"数据获取成功: {symbol} {start_date} {end_date}")
     
     # 创建并设置回测引擎
-    engine = BacktestEngine(initial_cash=initial_cash, commission=commission)
+    engine = BacktestEngine(initial_cash=initial_cash, commission=commission, allow_short=allow_short)
     engine.setup(strategy_class, data, strategy_params=strategy_params)
     
     # 运行回测
