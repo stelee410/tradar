@@ -122,7 +122,13 @@ class BacktestEngine:
         
         # 交易分析
         trades = strat.analyzers.trades.get_analysis()
-        total_trades = trades.total.closed if hasattr(trades, 'total') else 0
+        
+        # 安全地获取交易总数
+        try:
+            total_trades = trades.get('total', {}).get('closed', 0) if isinstance(trades, dict) else \
+                          (trades.total.closed if hasattr(trades, 'total') and hasattr(trades.total, 'closed') else 0)
+        except (AttributeError, KeyError, TypeError):
+            total_trades = 0
         
         lines.append(f"\n{'='*80}")
         lines.append("TRADE STATISTICS")
@@ -130,8 +136,18 @@ class BacktestEngine:
         lines.append(f"\nTotal Trades: {total_trades}")
         
         if total_trades > 0:
-            won = trades.won.total if hasattr(trades.won, 'total') else 0
-            lost = trades.lost.total if hasattr(trades.lost, 'total') else 0
+            # 安全地获取胜败交易数
+            try:
+                if isinstance(trades, dict):
+                    won = trades.get('won', {}).get('total', 0)
+                    lost = trades.get('lost', {}).get('total', 0)
+                else:
+                    won = trades.won.total if hasattr(trades, 'won') and hasattr(trades.won, 'total') else 0
+                    lost = trades.lost.total if hasattr(trades, 'lost') and hasattr(trades.lost, 'total') else 0
+            except (AttributeError, KeyError, TypeError):
+                won = 0
+                lost = 0
+            
             win_rate = (won / total_trades * 100) if total_trades > 0 else 0
             
             lines.append(f"Winning Trades: {won}")
@@ -139,43 +155,99 @@ class BacktestEngine:
             lines.append(f"Win Rate: {win_rate:.2f}%")
             
             # 平均盈亏
-            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'average'):
-                avg_win = trades.won.pnl.average
-                lines.append(f"Average Win: ${avg_win:.2f}")
-            
-            if hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'average'):
-                avg_loss = trades.lost.pnl.average
-                lines.append(f"Average Loss: ${avg_loss:.2f}")
+            try:
+                if isinstance(trades, dict):
+                    won_pnl = trades.get('won', {}).get('pnl', {})
+                    lost_pnl = trades.get('lost', {}).get('pnl', {})
+                    if isinstance(won_pnl, dict) and 'average' in won_pnl:
+                        avg_win = won_pnl['average']
+                        lines.append(f"Average Win: ${avg_win:.2f}")
+                    if isinstance(lost_pnl, dict) and 'average' in lost_pnl:
+                        avg_loss = lost_pnl['average']
+                        lines.append(f"Average Loss: ${avg_loss:.2f}")
+                else:
+                    if hasattr(trades, 'won') and hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'average'):
+                        avg_win = trades.won.pnl.average
+                        lines.append(f"Average Win: ${avg_win:.2f}")
+                    if hasattr(trades, 'lost') and hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'average'):
+                        avg_loss = trades.lost.pnl.average
+                        lines.append(f"Average Loss: ${avg_loss:.2f}")
+            except (AttributeError, KeyError, TypeError):
+                pass
             
             # 最大盈亏
-            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'max'):
-                max_win = trades.won.pnl.max
-                lines.append(f"Largest Win: ${max_win:.2f}")
-            
-            if hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'max'):
-                max_loss = trades.lost.pnl.max
-                lines.append(f"Largest Loss: ${max_loss:.2f}")
+            try:
+                if isinstance(trades, dict):
+                    won_pnl = trades.get('won', {}).get('pnl', {})
+                    lost_pnl = trades.get('lost', {}).get('pnl', {})
+                    if isinstance(won_pnl, dict) and 'max' in won_pnl:
+                        max_win = won_pnl['max']
+                        lines.append(f"Largest Win: ${max_win:.2f}")
+                    if isinstance(lost_pnl, dict) and 'max' in lost_pnl:
+                        max_loss = lost_pnl['max']
+                        lines.append(f"Largest Loss: ${max_loss:.2f}")
+                else:
+                    if hasattr(trades, 'won') and hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'max'):
+                        max_win = trades.won.pnl.max
+                        lines.append(f"Largest Win: ${max_win:.2f}")
+                    if hasattr(trades, 'lost') and hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'max'):
+                        max_loss = trades.lost.pnl.max
+                        lines.append(f"Largest Loss: ${max_loss:.2f}")
+            except (AttributeError, KeyError, TypeError):
+                pass
             
             # 盈亏比
-            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'average') and \
-               hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'average') and \
-               trades.lost.pnl.average != 0:
-                profit_factor = abs(trades.won.pnl.average / trades.lost.pnl.average)
-                lines.append(f"Profit Factor: {profit_factor:.2f}")
+            try:
+                if isinstance(trades, dict):
+                    won_pnl = trades.get('won', {}).get('pnl', {})
+                    lost_pnl = trades.get('lost', {}).get('pnl', {})
+                    if isinstance(won_pnl, dict) and isinstance(lost_pnl, dict) and \
+                       'average' in won_pnl and 'average' in lost_pnl and lost_pnl['average'] != 0:
+                        profit_factor = abs(won_pnl['average'] / lost_pnl['average'])
+                        lines.append(f"Profit Factor: {profit_factor:.2f}")
+                else:
+                    if hasattr(trades, 'won') and hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'average') and \
+                       hasattr(trades, 'lost') and hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'average') and \
+                       trades.lost.pnl.average != 0:
+                        profit_factor = abs(trades.won.pnl.average / trades.lost.pnl.average)
+                        lines.append(f"Profit Factor: {profit_factor:.2f}")
+            except (AttributeError, KeyError, TypeError, ZeroDivisionError):
+                pass
             
             # 总盈亏
-            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'total'):
-                total_won = trades.won.pnl.total
-                lines.append(f"Total Profit: ${total_won:.2f}")
-            
-            if hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'total'):
-                total_lost = trades.lost.pnl.total
-                lines.append(f"Total Loss: ${total_lost:.2f}")
+            try:
+                if isinstance(trades, dict):
+                    won_pnl = trades.get('won', {}).get('pnl', {})
+                    lost_pnl = trades.get('lost', {}).get('pnl', {})
+                    if isinstance(won_pnl, dict) and 'total' in won_pnl:
+                        total_won = won_pnl['total']
+                        lines.append(f"Total Profit: ${total_won:.2f}")
+                    if isinstance(lost_pnl, dict) and 'total' in lost_pnl:
+                        total_lost = lost_pnl['total']
+                        lines.append(f"Total Loss: ${total_lost:.2f}")
+                else:
+                    if hasattr(trades, 'won') and hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'total'):
+                        total_won = trades.won.pnl.total
+                        lines.append(f"Total Profit: ${total_won:.2f}")
+                    if hasattr(trades, 'lost') and hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'total'):
+                        total_lost = trades.lost.pnl.total
+                        lines.append(f"Total Loss: ${total_lost:.2f}")
+            except (AttributeError, KeyError, TypeError):
+                pass
             
             # 平均持仓时间
-            if hasattr(trades, 'len') and hasattr(trades.len, 'average'):
-                avg_length = trades.len.average
-                lines.append(f"Average Trade Length: {avg_length:.1f} days")
+            try:
+                if isinstance(trades, dict):
+                    trade_len = trades.get('len', {})
+                    if isinstance(trade_len, dict) and 'average' in trade_len:
+                        avg_length = trade_len['average']
+                        lines.append(f"Average Trade Length: {avg_length:.1f} days")
+                else:
+                    if hasattr(trades, 'len') and hasattr(trades.len, 'average'):
+                        avg_length = trades.len.average
+                        lines.append(f"Average Trade Length: {avg_length:.1f} days")
+            except (AttributeError, KeyError, TypeError):
+                pass
         
         # 净资产（最终投资组合价值）
         lines.append(f"\n{'='*80}")

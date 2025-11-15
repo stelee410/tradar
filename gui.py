@@ -446,10 +446,11 @@ class BacktestGUI:
                     
                     self.root.after(0, lambda: self.status_var.set("Completed"))
                 except Exception as e:
-                    self.root.after(0, lambda: self.append_output(
-                        f"\nWarning: Could not generate detailed summary: {str(e)}\n",
-                        'warning'
-                    ))
+                    import traceback
+                    error_msg = f"\nWarning: Could not generate detailed summary\n"
+                    error_msg += f"Error: {str(e)}\n"
+                    error_msg += f"Traceback:\n{traceback.format_exc()}\n"
+                    self.root.after(0, lambda: self.append_output(error_msg, 'warning'))
                     self.root.after(0, lambda: self.status_var.set("Completed with warnings"))
             else:
                 self.root.after(0, lambda: self.append_output(
@@ -459,7 +460,13 @@ class BacktestGUI:
                 self.root.after(0, lambda: self.status_var.set("Failed"))
 
         except Exception as e:
-            error_msg = f"\nError: {str(e)}\n"
+            import traceback
+            error_msg = f"\n{'='*80}\n"
+            error_msg += f"ERROR: {str(e)}\n"
+            error_msg += f"{'='*80}\n"
+            error_msg += "Traceback:\n"
+            error_msg += traceback.format_exc()
+            error_msg += f"{'='*80}\n"
             self.root.after(0, lambda: self.append_output(error_msg, 'error'))
             self.root.after(0, lambda: self.status_var.set("Error"))
 
