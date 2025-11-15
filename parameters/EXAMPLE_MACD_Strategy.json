@@ -1,0 +1,10 @@
+{
+  "symbol": "EXAMPLE",
+  "strategy": "MACD Strategy",
+  "saved_at": "2025-01-15 14:30:00",
+  "parameters": {
+    "fast_period": 8,
+    "slow_period": 21,
+    "signal_period": 5
+  }
+}

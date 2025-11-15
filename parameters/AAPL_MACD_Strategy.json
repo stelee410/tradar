@@ -1,0 +1,10 @@
+{
+  "symbol": "AAPL",
+  "strategy": "MACD Strategy",
+  "saved_at": "2025-11-15 18:14:58",
+  "parameters": {
+    "fast_period": 5,
+    "slow_period": 10,
+    "signal_period": 5
+  }
+}

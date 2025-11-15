@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 import threading
 import sys
 import io
+import json
+import os
 from contextlib import redirect_stdout, redirect_stderr
 
 from strategies import (
@@ -269,13 +271,22 @@ class BacktestGUI:
         canvas = tk.Canvas(container, height=250, bg='#f0f0f0', highlightthickness=0)
         scrollbar = ttk.Scrollbar(container, orient="vertical", command=canvas.yview)
         self.param_frame = ttk.Frame(canvas)
+        
+        # 配置 param_frame 的列权重，让输入框列可以扩展
+        self.param_frame.columnconfigure(1, weight=1)
 
         self.param_frame.bind(
             "<Configure>",
             lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
         )
 
-        canvas.create_window((0, 0), window=self.param_frame, anchor="nw")
+        # 创建窗口并绑定宽度更新
+        def on_canvas_configure(event):
+            canvas_width = event.width
+            canvas.itemconfig(canvas_window, width=canvas_width)
+        
+        canvas_window = canvas.create_window((0, 0), window=self.param_frame, anchor="nw")
+        canvas.bind('<Configure>', on_canvas_configure)
         canvas.configure(yscrollcommand=scrollbar.set)
 
         canvas.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
@@ -322,8 +333,8 @@ class BacktestGUI:
 
             # 参数输入框
             var = tk.StringVar(value=str(default))
-            entry = ttk.Entry(self.param_frame, textvariable=var, width=10)
-            entry.grid(row=row, column=1, sticky=tk.W, pady=3, padx=(0, 5))
+            entry = ttk.Entry(self.param_frame, textvariable=var)
+            entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=3, padx=(0, 5))
 
             # 参数范围和描述
             range_text = f"[{min_val}-{max_val}]"
@@ -342,18 +353,157 @@ class BacktestGUI:
                 'default': default
             }
 
-        # 添加重置按钮
-        reset_btn = ttk.Button(
-            self.param_frame,
-            text="Reset to Defaults",
-            command=self.reset_strategy_params
+        # 添加按钮框架
+        button_row = len(params)
+        button_frame = ttk.Frame(self.param_frame)
+        button_frame.grid(row=button_row, column=0, columnspan=3, pady=10)
+
+        # Save按钮
+        save_btn = ttk.Button(
+            button_frame,
+            text="Save Params",
+            command=self.save_strategy_params,
+            width=12
         )
-        reset_btn.grid(row=len(params), column=0, columnspan=3, pady=10)
+        save_btn.grid(row=0, column=0, padx=5)
+
+        # Load按钮
+        load_btn = ttk.Button(
+            button_frame,
+            text="Load Params",
+            command=self.load_strategy_params,
+            width=12
+        )
+        load_btn.grid(row=0, column=1, padx=5)
+
+        # Reset按钮
+        reset_btn = ttk.Button(
+            button_frame,
+            text="Reset to Defaults",
+            command=self.reset_strategy_params,
+            width=16
+        )
+        reset_btn.grid(row=0, column=2, padx=5)
 
     def reset_strategy_params(self):
         """重置策略参数为默认值"""
         for param_name, widget_info in self.param_widgets.items():
             widget_info['var'].set(str(widget_info['default']))
+
+    def get_params_filename(self):
+        """
+        获取参数文件名
+
+        Returns:
+            str: 参数文件的完整路径
+        """
+        symbol = self.symbol_var.get().strip().upper()
+        if not symbol:
+            symbol = "DEFAULT"
+
+        strategy_name = self.strategy_var.get().replace(' ', '_')
+        filename = f"{symbol}_{strategy_name}.json"
+
+        # 确保parameters目录存在
+        params_dir = os.path.join(os.path.dirname(__file__), 'parameters')
+        os.makedirs(params_dir, exist_ok=True)
+
+        return os.path.join(params_dir, filename)
+
+    def save_strategy_params(self):
+        """保存当前策略参数到JSON文件"""
+        try:
+            # 获取当前参数
+            params = self.get_strategy_params()
+
+            # 获取文件路径
+            filepath = self.get_params_filename()
+
+            # 保存额外信息
+            save_data = {
+                'symbol': self.symbol_var.get().strip().upper(),
+                'strategy': self.strategy_var.get(),
+                'saved_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'parameters': params
+            }
+
+            # 写入JSON文件
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(save_data, f, indent=2, ensure_ascii=False)
+
+            messagebox.showinfo(
+                "Success",
+                f"Parameters saved successfully!\n\nFile: {os.path.basename(filepath)}"
+            )
+
+        except Exception as e:
+            messagebox.showerror(
+                "Error",
+                f"Failed to save parameters:\n{str(e)}"
+            )
+
+    def load_strategy_params(self):
+        """从JSON文件加载策略参数"""
+        try:
+            # 获取文件路径
+            filepath = self.get_params_filename()
+
+            # 检查文件是否存在
+            if not os.path.exists(filepath):
+                # 文件不存在，加载默认值
+                messagebox.showinfo(
+                    "Info",
+                    f"No saved parameters found for:\n{os.path.basename(filepath)}\n\nLoading default values instead."
+                )
+                self.reset_strategy_params()
+                return
+
+            # 读取JSON文件
+            with open(filepath, 'r', encoding='utf-8') as f:
+                save_data = json.load(f)
+
+            # 验证策略匹配
+            if save_data.get('strategy') != self.strategy_var.get():
+                messagebox.showwarning(
+                    "Warning",
+                    f"Parameter file is for '{save_data.get('strategy')}' strategy,\n"
+                    f"but current strategy is '{self.strategy_var.get()}'.\n\n"
+                    f"Loading default values instead."
+                )
+                self.reset_strategy_params()
+                return
+
+            # 加载参数
+            loaded_params = save_data.get('parameters', {})
+
+            # 设置参数值
+            for param_name, widget_info in self.param_widgets.items():
+                if param_name in loaded_params:
+                    widget_info['var'].set(str(loaded_params[param_name]))
+
+            # 显示加载信息
+            saved_at = save_data.get('saved_at', 'Unknown')
+            messagebox.showinfo(
+                "Success",
+                f"Parameters loaded successfully!\n\n"
+                f"File: {os.path.basename(filepath)}\n"
+                f"Saved at: {saved_at}"
+            )
+
+        except json.JSONDecodeError:
+            messagebox.showerror(
+                "Error",
+                f"Invalid JSON file:\n{os.path.basename(filepath)}\n\n"
+                f"Loading default values instead."
+            )
+            self.reset_strategy_params()
+        except Exception as e:
+            messagebox.showerror(
+                "Error",
+                f"Failed to load parameters:\n{str(e)}\n\n"
+                f"Loading default values instead."
+            )
+            self.reset_strategy_params()
 
     def create_output_section(self, parent):
         """

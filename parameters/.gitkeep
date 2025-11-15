@@ -1,0 +1,3 @@
+# This directory stores saved strategy parameters
+# Files are named: {SYMBOL}_{STRATEGY}.json
+# Example: AAPL_MACD_Strategy.json

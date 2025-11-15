@@ -2,14 +2,14 @@
 
 ## 启动方式
 
-### 方式1：使用高级版GUI（推荐 - 支持参数调整）
-```bash
-python gui_v2.py
-```
-
-### 方式2：使用基础版GUI
+### 推荐：使用高级GUI（支持参数调整）
 ```bash
 python gui.py
+```
+
+### 备选：使用基础GUI（不支持参数调整）
+```bash
+python gui_legacy.py
 ```
 
 ## 高级GUI功能特性
@@ -43,6 +43,23 @@ python gui.py
 ### 2. 策略参数设置（右侧面板）
 
 每个策略都有可调整的参数，选择不同策略时会自动显示对应参数：
+
+#### 参数管理按钮
+
+- **Save Params（保存参数）**
+  - 将当前参数保存到JSON文件
+  - 文件名格式：`{股票代码}_{策略名}.json`
+  - 例如：`AAPL_MACD_Strategy.json`
+  - 保存位置：`parameters/` 目录
+
+- **Load Params（加载参数）**
+  - 根据当前股票代码和策略加载已保存的参数
+  - 如果没有保存的参数文件，自动加载默认值
+  - 会显示参数的保存时间
+
+- **Reset to Defaults（重置为默认值）**
+  - 将所有参数重置为策略的默认值
+  - 不会影响已保存的参数文件
 
 #### MACD Strategy 参数
 - **Fast EMA Period** (快速EMA周期)
@@ -153,17 +170,13 @@ python gui.py
   - 默认：2.0
   - 范围：1.0-4.0
 
-### 3. 参数重置功能
-
-点击 **"Reset to Defaults"** 按钮可将当前策略的所有参数重置为默认值。
-
-### 4. 运行回测
+### 3. 运行回测
 
 1. 设置好所有参数后，点击 **"Run Backtest"** 按钮
 2. 等待数据下载和回测完成
 3. 在输出区域查看详细结果
 
-### 5. 输出结果
+### 4. 输出结果
 
 输出区域会显示：
 - 策略参数配置信息
@@ -177,15 +190,75 @@ python gui.py
   - 交易统计（胜率、平均盈亏等）
   - 净资产
 
-### 6. 快捷键
+### 5. 快捷键
 
 - **Enter** - 运行回测
 - **Escape** - 退出程序
 
-### 7. 其他功能
+### 6. 其他功能
 
 - **Clear Output** - 清空输出区域
 - **状态指示器** - 显示当前运行状态（Ready / Running / Completed / Failed）
+
+## 参数保存和加载工作流
+
+### 工作流示例
+
+#### 场景1：为AAPL保存MACD参数
+```
+1. Symbol输入框：输入 AAPL
+2. Strategy选择：MACD Strategy
+3. 调整参数：
+   - Fast EMA Period: 8
+   - Slow EMA Period: 21
+   - Signal Period: 5
+4. 点击 "Save Params" 按钮
+5. 文件保存为：parameters/AAPL_MACD_Strategy.json
+```
+
+#### 场景2：加载已保存的参数
+```
+1. Symbol输入框：输入 AAPL
+2. Strategy选择：MACD Strategy
+3. 点击 "Load Params" 按钮
+4. 自动从 parameters/AAPL_MACD_Strategy.json 加载参数
+5. 参数输入框自动填充已保存的值
+```
+
+#### 场景3：切换股票代码
+```
+1. 当前：AAPL + MACD Strategy (已有保存的参数)
+2. 切换到：MSFT
+3. 点击 "Load Params"
+4. 如果存在 MSFT_MACD_Strategy.json，加载该文件
+5. 如果不存在，加载默认值并提示用户
+```
+
+### 参数文件格式
+
+参数文件以JSON格式保存在 `parameters/` 目录：
+
+```json
+{
+  "symbol": "AAPL",
+  "strategy": "MACD Strategy",
+  "saved_at": "2025-01-15 14:30:00",
+  "parameters": {
+    "fast_period": 8,
+    "slow_period": 21,
+    "signal_period": 5
+  }
+}
+```
+
+### 参数文件命名规则
+
+- 格式：`{SYMBOL}_{STRATEGY_NAME}.json`
+- 示例：
+  - `AAPL_MACD_Strategy.json`
+  - `MSFT_RSI_Strategy.json`
+  - `GOOGL_Turtle_Strategy.json`
+  - `TSLA_Bollinger_Bands_Strategy.json`
 
 ## 使用示例
 
