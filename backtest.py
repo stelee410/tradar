@@ -68,6 +68,8 @@ class BacktestEngine:
         
         # 打印初始投资组合价值
         print(f'\nStarting Portfolio Value: ${self.cerebro.broker.getvalue():,.2f}')
+        import sys
+        sys.stdout.flush()
         
         # 运行回测
         results = self.cerebro.run()

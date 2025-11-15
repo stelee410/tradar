@@ -27,13 +27,13 @@ class AISentimentStrategy(bt.Strategy):
 
     params = (
         # Technical indicator periods
-        ('rsi_period', 84),           # RSI周期 (14天 * 6 = 84个4小时周期)
-        ('sma_fast', 60),             # 快速均线 (10天 * 6 = 60个4小时周期)
-        ('sma_slow', 180),            # 慢速均线 (30天 * 6 = 180个4小时周期)
-        ('volume_period', 120),       # 成交量均线周期 (20天 * 6 = 120个4小时周期)
+        ('rsi_period', 14),           # RSI周期 (日线)
+        ('sma_fast', 10),             # 快速均线 (日线)
+        ('sma_slow', 30),             # 慢速均线 (日线)
+        ('volume_period', 20),        # 成交量均线周期 (日线)
 
         # AI analysis settings
-        ('analysis_frequency', 6),    # AI分析频率（每6个bar = 1天分析一次）
+        ('analysis_frequency', 1),    # AI分析频率（每1个bar = 1天分析一次）
         ('confidence_threshold', 0.7), # 置信度阈值（0-1）
         ('use_ai', True),             # 是否使用AI分析
 
@@ -67,9 +67,9 @@ class AISentimentStrategy(bt.Strategy):
         # MACD for additional confirmation
         self.macd = bt.indicators.MACD(
             self.data.close,
-            period_me1=72,   # 12天 * 6
-            period_me2=156,  # 26天 * 6
-            period_signal=54 # 9天 * 6
+            period_me1=12,   # 12天 (日线)
+            period_me2=26,   # 26天 (日线)
+            period_signal=9  # 9天 (日线)
         )
 
         # Track orders and AI analysis
@@ -132,6 +132,9 @@ class AISentimentStrategy(bt.Strategy):
             
             dt = dt or self.datas[0].datetime.date(0)
             print(f'{dt.isoformat()} {txt}')
+            # 强制刷新输出，确保实时显示
+            import sys
+            sys.stdout.flush()
 
     def get_market_context(self):
         """
@@ -143,9 +146,9 @@ class AISentimentStrategy(bt.Strategy):
         current_date = self.datas[0].datetime.date(0)
         self.log(f"[DATA COLLECTION] Starting market data collection at {current_date}", verbose_only=True)
         
-        # Get recent price data (last 30 bars = 5 days in 4h timeframe)
+        # Get recent price data (last 30 bars = 30 days in daily timeframe)
         lookback = min(30, len(self.data))
-        self.log(f"[DATA COLLECTION] Using lookback period: {lookback} bars (≈{lookback/6:.1f} days)", verbose_only=True)
+        self.log(f"[DATA COLLECTION] Using lookback period: {lookback} bars (≈{lookback} days)", verbose_only=True)
 
         recent_closes = [self.data.close[-i] for i in range(lookback-1, -1, -1)]
         recent_highs = [self.data.high[-i] for i in range(lookback-1, -1, -1)]
@@ -155,8 +158,8 @@ class AISentimentStrategy(bt.Strategy):
         self.log(f"[DATA COLLECTION] Collected {len(recent_closes)} price points", verbose_only=True)
 
         # Calculate price changes
-        price_change_1d = ((self.data.close[0] - self.data.close[-6]) / self.data.close[-6] * 100) if len(self.data) > 6 else 0
-        price_change_1w = ((self.data.close[0] - self.data.close[-30]) / self.data.close[-30] * 100) if len(self.data) > 30 else 0
+        price_change_1d = ((self.data.close[0] - self.data.close[-1]) / self.data.close[-1] * 100) if len(self.data) > 1 else 0
+        price_change_1w = ((self.data.close[0] - self.data.close[-5]) / self.data.close[-5] * 100) if len(self.data) > 5 else 0
 
         context = {
             'current_price': float(self.data.close[0]),
@@ -238,7 +241,7 @@ class AISentimentStrategy(bt.Strategy):
         prompt = f"""
 你是一位专业的量化交易分析师。请基于以下市场数据分析当前的交易机会。
 
-市场数据（4小时K线）:
+市场数据（日线K线）:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 价格信息:
 - 当前价格: ${context['current_price']:.2f}
@@ -282,12 +285,8 @@ class AISentimentStrategy(bt.Strategy):
 """
 
         try:
-            self.log(f"[AI ANALYSIS] Initializing OpenAI client...", verbose_only=True)
+            self.log(f"🤖 Sending request to AI...", verbose_only=True)
             client = openai.OpenAI(api_key=api_key)
-            self.log(f"[AI ANALYSIS] ✅ OpenAI client initialized", verbose_only=True)
-
-            self.log(f"[AI ANALYSIS] Sending request to OpenAI API (model: gpt-4o)...", verbose_only=True)
-            self.log(f"[AI ANALYSIS] Request parameters: temperature=0.3, max_tokens=300", verbose_only=True)
             
             import time
             request_start_time = time.time()
@@ -309,53 +308,37 @@ class AISentimentStrategy(bt.Strategy):
             )
             
             request_duration = time.time() - request_start_time
-            self.log(f"[AI ANALYSIS] ✅ Received response from OpenAI API (took {request_duration:.2f} seconds)", verbose_only=True)
+            self.log(f"✅ AI response received ({request_duration:.1f}s)", verbose_only=True)
 
             # Parse AI response
             ai_response = response.choices[0].message.content.strip()
-            self.log(f"[AI ANALYSIS] Raw AI response received (length: {len(ai_response)} chars)", verbose_only=True)
-            self.log(f"[AI ANALYSIS] Response preview: {ai_response[:100]}...", verbose_only=True)
 
             # Extract JSON from response
-            self.log(f"[AI ANALYSIS] Parsing AI response...", verbose_only=True)
             import re
             json_match = re.search(r'\{[\s\S]*\}', ai_response)
             if json_match:
-                self.log(f"[AI ANALYSIS] ✅ Found JSON in response", verbose_only=True)
                 try:
                     result = json.loads(json_match.group())
-                    self.log(f"[AI ANALYSIS] ✅ JSON parsed successfully", verbose_only=True)
                 except json.JSONDecodeError as e:
-                    self.log(f"[AI ANALYSIS] ❌ JSON parsing error: {e}")
+                    self.log(f"❌ JSON parsing error: {e}")
                     raise ValueError(f"Failed to parse JSON: {e}")
 
                 # Validate response
-                self.log(f"[AI ANALYSIS] Validating response structure...", verbose_only=True)
                 if 'signal' in result and 'confidence' in result and 'reasoning' in result:
-                    self.log(f"[AI ANALYSIS] ✅ Response structure valid", verbose_only=True)
-                    
                     # Ensure signal is valid
-                    original_signal = result['signal']
                     if result['signal'] not in ['buy', 'sell', 'hold']:
-                        self.log(f"[AI ANALYSIS] ⚠️  Invalid signal '{result['signal']}', converting to 'hold'")
+                        self.log(f"⚠️  Invalid signal '{result['signal']}', using 'hold'")
                         result['signal'] = 'hold'
-                    else:
-                        self.log(f"[AI ANALYSIS] Signal: {result['signal'].upper()}", verbose_only=True)
 
                     # Ensure confidence is in range
-                    original_confidence = result['confidence']
                     result['confidence'] = max(0.0, min(1.0, float(result['confidence'])))
-                    if original_confidence != result['confidence']:
-                        self.log(f"[AI ANALYSIS] ⚠️  Confidence adjusted from {original_confidence} to {result['confidence']:.2f}")
-                    else:
-                        self.log(f"[AI ANALYSIS] Confidence: {result['confidence']:.2f}", verbose_only=True)
 
-                    self.log(f"[AI ANALYSIS] ========================================")
-                    self.log(f"[AI ANALYSIS] FINAL AI DECISION:")
-                    self.log(f"[AI ANALYSIS]   Signal: {result['signal'].upper()}")
-                    self.log(f"[AI ANALYSIS]   Confidence: {result['confidence']:.2f} ({result['confidence']*100:.1f}%)")
-                    self.log(f"[AI ANALYSIS]   Reasoning: {result['reasoning']}")
-                    self.log(f"[AI ANALYSIS] ========================================")
+                    # 重要信息：AI决策结果应该始终显示（简化版）
+                    self.log(f"🤖 AI Decision: {result['signal'].upper()} (Confidence: {result['confidence']*100:.0f}%)")
+                    self.log(f"   Reasoning: {result['reasoning']}")
+                    # 强制刷新输出（确保实时显示）
+                    import sys
+                    sys.stdout.flush()
 
                     return result
                 else:
@@ -421,8 +404,6 @@ class AISentimentStrategy(bt.Strategy):
 
         # Skip if no AI signal yet
         if self.last_ai_signal is None:
-            if self.bar_count <= self.params.analysis_frequency:
-                self.log(f"[STRATEGY] Waiting for first AI analysis (bar {self.bar_count}/{self.params.analysis_frequency})", verbose_only=True)
             return
 
         # Check if we are in the market
@@ -443,16 +424,12 @@ class AISentimentStrategy(bt.Strategy):
                 )
 
                 if technical_confirm:
-                    self.log(
-                        f'BUY SIGNAL - AI: {self.last_ai_signal}, '
-                        f'Confidence: {self.last_ai_confidence:.2f}, '
-                        f'RSI: {self.rsi[0]:.2f}, '
-                        f'Trend: {"UP" if self.sma_fast[0] > self.sma_slow[0] else "DOWN"}'
-                    )
                     # Buy with 95% of available cash
                     cash = self.broker.get_cash()
                     size = int((cash * 0.95) / self.data.close[0])
-                    self.order = self.buy(size=size)
+                    if size > 0:
+                        self.log(f"📈 BUY: {size} shares @ ${self.data.close[0]:.2f}")
+                        self.order = self.buy(size=size)
 
         else:
             # In market, look for sell signals
@@ -485,11 +462,7 @@ class AISentimentStrategy(bt.Strategy):
                 sell_reason = "Stop Loss (-5%)"
 
             if sell_signal:
-                self.log(
-                    f'SELL SIGNAL - Reason: {sell_reason}, '
-                    f'AI: {self.last_ai_signal}, '
-                    f'Confidence: {self.last_ai_confidence:.2f}'
-                )
+                self.log(f"📉 SELL: {self.position.size} shares @ ${self.data.close[0]:.2f} ({sell_reason})")
                 self.order = self.sell(size=self.position.size)
 
     def stop(self):

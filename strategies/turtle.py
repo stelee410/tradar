@@ -27,11 +27,11 @@ class TurtleStrategy(bt.Strategy):
     """
 
     params = (
-        ('entry_period', 120),    # Entry breakout period (20天 * 6 = 120个4小时周期)
-        ('exit_period', 60),      # Exit breakout period (10天 * 6 = 60个4小时周期)
-        ('atr_period', 84),       # ATR period (14天 * 6 = 84个4小时周期)
-        ('risk_percent', 0.02),   # Risk per trade (2% of capital) / 每笔交易风险（不变）
-        ('stop_atr', 2.0),        # Stop loss in ATR units / 止损ATR倍数（不变）
+        ('entry_period', 20),     # Entry breakout period (日线)
+        ('exit_period', 10),      # Exit breakout period (日线)
+        ('atr_period', 14),       # ATR period (日线)
+        ('risk_percent', 0.02),   # Risk per trade (2% of capital) / 每笔交易风险
+        ('stop_atr', 2.0),        # Stop loss in ATR units / 止损ATR倍数
         ('printlog', True),       # Print trade logs / 打印交易日志
     )
 

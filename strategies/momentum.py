@@ -26,13 +26,13 @@ class MomentumStrategy(bt.Strategy):
     """
 
     params = (
-        ('roc_period', 72),       # ROC period (12天 * 6 = 72个4小时周期)
-        ('roc_threshold', 0),     # ROC threshold for signal / ROC信号阈值（不变）
-        ('adx_period', 84),       # ADX period (14天 * 6 = 84个4小时周期)
-        ('adx_threshold', 25),    # ADX threshold for trend strength / ADX趋势强度阈值（不变）
-        ('ema_fast', 72),         # Fast EMA period (12天 * 6 = 72个4小时周期)
-        ('ema_slow', 156),        # Slow EMA period (26天 * 6 = 156个4小时周期)
-        ('volume_factor', 1.2),   # Volume factor for confirmation / 成交量确认因子（不变）
+        ('roc_period', 12),       # ROC period (日线)
+        ('roc_threshold', 0),     # ROC threshold for signal / ROC信号阈值
+        ('adx_period', 14),       # ADX period (日线)
+        ('adx_threshold', 25),    # ADX threshold for trend strength / ADX趋势强度阈值
+        ('ema_fast', 12),         # Fast EMA period (日线)
+        ('ema_slow', 26),         # Slow EMA period (日线)
+        ('volume_factor', 1.2),   # Volume factor for confirmation / 成交量确认因子
         ('printlog', True),       # Print trade logs / 打印交易日志
     )
 

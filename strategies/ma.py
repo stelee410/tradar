@@ -14,8 +14,8 @@ class MAStrategy(bt.Strategy):
     """
     
     params = (
-        ('fast_period', 60),      # 短期均线周期 (10天 * 6 = 60个4小时周期)
-        ('slow_period', 180),     # 长期均线周期 (30天 * 6 = 180个4小时周期)
+        ('fast_period', 10),      # 短期均线周期 (日线)
+        ('slow_period', 30),      # 长期均线周期 (日线)
         ('printlog', True),       # 是否打印交易日志
     )
     

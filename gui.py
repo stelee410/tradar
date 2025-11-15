@@ -37,43 +37,43 @@ STRATEGIES = {
 }
 
 # 策略参数定义（参数名、中文名、默认值、最小值、最大值、描述）
-# 注意：所有周期参数已调整为4小时K线 (日线 * 6)
+# 注意：所有周期参数已调整为日线K线
 STRATEGY_PARAMS = {
     'MACD Strategy': [
-        ('fast_period', 'Fast EMA Period', 72, 30, 300, 'Fast EMA period (快速EMA周期 - 4h)'),
-        ('slow_period', 'Slow EMA Period', 156, 60, 600, 'Slow EMA period (慢速EMA周期 - 4h)'),
-        ('signal_period', 'Signal Period', 54, 18, 180, 'Signal line period (信号线周期 - 4h)'),
+        ('fast_period', 'Fast EMA Period', 12, 5, 50, 'Fast EMA period (快速EMA周期 - 日线)'),
+        ('slow_period', 'Slow EMA Period', 26, 10, 100, 'Slow EMA period (慢速EMA周期 - 日线)'),
+        ('signal_period', 'Signal Period', 9, 3, 30, 'Signal line period (信号线周期 - 日线)'),
     ],
     'RSI Strategy': [
-        ('period', 'RSI Period', 84, 30, 300, 'RSI calculation period (RSI计算周期 - 4h)'),
+        ('period', 'RSI Period', 14, 5, 50, 'RSI calculation period (RSI计算周期 - 日线)'),
         ('oversold', 'Oversold Threshold', 30, 10, 40, 'Oversold threshold (超卖阈值)'),
         ('overbought', 'Overbought Threshold', 70, 60, 90, 'Overbought threshold (超买阈值)'),
     ],
     'MA Strategy': [
-        ('fast_period', 'Fast MA Period', 60, 30, 300, 'Fast moving average period (快速均线周期 - 4h)'),
-        ('slow_period', 'Slow MA Period', 180, 120, 1200, 'Slow moving average period (慢速均线周期 - 4h)'),
+        ('fast_period', 'Fast MA Period', 10, 5, 50, 'Fast moving average period (快速均线周期 - 日线)'),
+        ('slow_period', 'Slow MA Period', 30, 10, 200, 'Slow moving average period (慢速均线周期 - 日线)'),
     ],
     'Bollinger Bands Strategy': [
-        ('period', 'BB Period', 120, 60, 300, 'Bollinger Bands period (布林带周期 - 4h)'),
+        ('period', 'BB Period', 20, 10, 50, 'Bollinger Bands period (布林带周期 - 日线)'),
         ('devfactor', 'Deviation Factor', 2.0, 1.0, 3.0, 'Standard deviation factor (标准差倍数)'),
     ],
     'Dual Thrust Strategy': [
-        ('lookback', 'Lookback Periods', 24, 12, 60, 'Number of 4h periods to look back (回看周期 - 4h)'),
+        ('lookback', 'Lookback Periods', 4, 2, 10, 'Number of days to look back (回看周期 - 日线)'),
         ('k1', 'Upper Coefficient', 0.5, 0.1, 1.0, 'Upper threshold coefficient (上阈值系数)'),
         ('k2', 'Lower Coefficient', 0.5, 0.1, 1.0, 'Lower threshold coefficient (下阈值系数)'),
     ],
     'Momentum Strategy': [
-        ('roc_period', 'ROC Period', 72, 30, 180, 'Rate of Change period (ROC周期 - 4h)'),
-        ('adx_period', 'ADX Period', 84, 42, 180, 'ADX period (ADX周期 - 4h)'),
+        ('roc_period', 'ROC Period', 12, 5, 30, 'Rate of Change period (ROC周期 - 日线)'),
+        ('adx_period', 'ADX Period', 14, 7, 30, 'ADX period (ADX周期 - 日线)'),
         ('adx_threshold', 'ADX Threshold', 25, 15, 40, 'ADX threshold for trend strength (ADX趋势强度阈值)'),
-        ('ema_fast', 'Fast EMA', 72, 30, 180, 'Fast EMA period (快速EMA周期 - 4h)'),
-        ('ema_slow', 'Slow EMA', 156, 90, 300, 'Slow EMA period (慢速EMA周期 - 4h)'),
+        ('ema_fast', 'Fast EMA', 12, 5, 30, 'Fast EMA period (快速EMA周期 - 日线)'),
+        ('ema_slow', 'Slow EMA', 26, 10, 50, 'Slow EMA period (慢速EMA周期 - 日线)'),
         ('volume_factor', 'Volume Factor', 1.2, 1.0, 2.0, 'Volume confirmation factor (成交量确认因子)'),
     ],
     'Turtle Strategy': [
-        ('entry_period', 'Entry Period', 120, 60, 300, 'Entry breakout period (入场突破周期 - 4h)'),
-        ('exit_period', 'Exit Period', 60, 30, 180, 'Exit breakout period (出场突破周期 - 4h)'),
-        ('atr_period', 'ATR Period', 84, 42, 180, 'ATR period (ATR周期 - 4h)'),
+        ('entry_period', 'Entry Period', 20, 10, 50, 'Entry breakout period (入场突破周期 - 日线)'),
+        ('exit_period', 'Exit Period', 10, 5, 30, 'Exit breakout period (出场突破周期 - 日线)'),
+        ('atr_period', 'ATR Period', 14, 7, 30, 'ATR period (ATR周期 - 日线)'),
         ('risk_percent', 'Risk Percent', 0.02, 0.01, 0.05, 'Risk per trade (每笔交易风险)'),
         ('stop_atr', 'Stop Loss ATR', 2.0, 1.0, 4.0, 'Stop loss in ATR units (止损ATR倍数)'),
     ],
@@ -81,10 +81,10 @@ STRATEGY_PARAMS = {
         # AI MACD策略不需要用户输入参数，由AI自动优化
     ],
     'AI Sentiment Strategy': [
-        ('rsi_period', 'RSI Period', 84, 30, 300, 'RSI周期 (4小时)'),
-        ('sma_fast', 'Fast SMA', 60, 30, 180, '快速均线周期 (4小时)'),
-        ('sma_slow', 'Slow SMA', 180, 90, 600, '慢速均线周期 (4小时)'),
-        ('analysis_frequency', 'AI Analysis Freq', 6, 1, 24, 'AI分析频率（每N个bar）'),
+        ('rsi_period', 'RSI Period', 14, 5, 50, 'RSI周期 (日线)'),
+        ('sma_fast', 'Fast SMA', 10, 5, 30, '快速均线周期 (日线)'),
+        ('sma_slow', 'Slow SMA', 30, 10, 100, '慢速均线周期 (日线)'),
+        ('analysis_frequency', 'AI Analysis Freq', 1, 1, 10, 'AI分析频率（每N个bar）'),
         ('confidence_threshold', 'Confidence Threshold', 0.7, 0.5, 0.95, 'AI置信度阈值'),
         ('use_ai', 'Use AI Analysis', True, None, None, '是否使用AI分析（布尔值）'),
     ],
@@ -760,15 +760,36 @@ class BacktestGUI:
             elif any(keyword in line for keyword in ['Strategy:', 'Symbol:', 'Period:', 'Initial Capital:', 'Commission:', 'Parameters:', 'Strategy Parameters']):
                 filtered_lines.append(line)
             # 6. AI决策（简化版 - 只保留最终决策）
-            elif '[AI ANALYSIS] FINAL AI DECISION:' in line or '[AI ANALYSIS]   Signal:' in line or '[AI ANALYSIS]   Confidence:' in line or '[AI ANALYSIS]   Reasoning:' in line:
+            elif any(keyword in line for keyword in [
+                '🤖 AI Decision:',
+                '   Reasoning:',
+                '🤖 Sending request to AI',
+                '✅ AI response received'
+            ]):
                 filtered_lines.append(line)
-            # 7. 过滤掉详细的调试信息
-            elif any(keyword in line for keyword in ['[DATA COLLECTION]', '[AI ANALYSIS] Starting', '[AI ANALYSIS] Constructing', 
-                                                     '[AI ANALYSIS] Initializing', '[AI ANALYSIS] Sending', '[AI ANALYSIS] Parsing',
-                                                     '[AI ANALYSIS] Validating', '[AI ANALYSIS] ✅ Found', '[AI ANALYSIS] ✅ JSON',
-                                                     '[AI ANALYSIS] ✅ Received', '[AI ANALYSIS] Raw AI response', '[AI ANALYSIS] Response preview',
-                                                     '[STRATEGY] Bar #', '[STRATEGY] Skipping', '[STRATEGY] Waiting', '[STRATEGY] Current date',
-                                                     'Request parameters', 'took', 'seconds', 'chars']):
+            # 7. 过滤掉详细的调试信息（但保留重要状态）
+            elif any(keyword in line for keyword in [
+                '[DATA COLLECTION]', 
+                '[AI ANALYSIS] Starting',  # 会被上面的规则覆盖，但这里更具体
+                '[AI ANALYSIS] Constructing', 
+                '[AI ANALYSIS] Initializing', 
+                '[AI ANALYSIS] Sending request to OpenAI',  # 更具体的匹配
+                '[AI ANALYSIS] Parsing', 
+                '[AI ANALYSIS] Validating', 
+                '[AI ANALYSIS] ✅ Found', 
+                '[AI ANALYSIS] ✅ JSON',
+                '[AI ANALYSIS] ✅ Received response from OpenAI API (took',  # 更具体的匹配
+                '[AI ANALYSIS] Raw AI response', 
+                '[AI ANALYSIS] Response preview',
+                '[STRATEGY] Bar #', 
+                '[STRATEGY] Skipping', 
+                '[STRATEGY] Waiting', 
+                '[STRATEGY] Current date',
+                'Request parameters:', 
+                'took', 
+                'seconds', 
+                'chars'
+            ]):
                 continue  # 跳过详细日志
             # 8. 保留其他重要行（非空行且不是详细调试信息）
             elif line.strip():
@@ -781,7 +802,14 @@ class BacktestGUI:
                 elif not any(skip in line for skip in ['[DATA COLLECTION]', '[AI ANALYSIS]', '[STRATEGY]']):
                     filtered_lines.append(line)
         
-        return '\n'.join(filtered_lines)
+        # 确保每行都有换行符
+        if filtered_lines:
+            result = '\n'.join(filtered_lines)
+            # 如果结果不为空，确保以换行符结尾
+            if result and not result.endswith('\n'):
+                result += '\n'
+            return result
+        return ''
     
     def append_output(self, text, tag='info'):
         """
@@ -794,6 +822,9 @@ class BacktestGUI:
         # 在GUI中过滤输出，只显示重要信息
         filtered_text = self._filter_gui_output(text)
         if filtered_text.strip():  # 只添加非空内容
+            # 确保文本以换行符结尾
+            if not filtered_text.endswith('\n'):
+                filtered_text += '\n'
             self.output_text.insert(tk.END, filtered_text, tag)
             self.output_text.see(tk.END)
             self.output_text.update_idletasks()
@@ -851,6 +882,11 @@ class BacktestGUI:
             # 特殊处理AI MACD策略
             if strategy_name == 'AI MACD Strategy':
                 self._run_ai_macd_backtest(symbol, start_date, end_date, initial_cash, commission, plot)
+                return
+            
+            # 特殊处理AI Sentiment策略（需要实时输出）
+            if strategy_name == 'AI Sentiment Strategy':
+                self._run_ai_sentiment_backtest(symbol, start_date, end_date, initial_cash, commission, plot)
                 return
 
             strategy_class = STRATEGIES[strategy_name]
@@ -1124,6 +1160,191 @@ class BacktestGUI:
             self.root.after(0, lambda: self.status_var.set("Error"))
 
         finally:
+            self.running = False
+            self.root.after(0, lambda: self.run_button.config(state='normal'))
+    
+    def _run_ai_sentiment_backtest(self, symbol, start_date, end_date, initial_cash, commission, plot):
+        """运行AI Sentiment策略回测（支持实时输出）"""
+        try:
+            # 1. 显示开始信息
+            self.root.after(0, lambda: self.append_output(
+                "\n" + "="*80 + "\n🤖 AI Sentiment Strategy\n" + "="*80 + "\n",
+                'info'
+            ))
+            
+            # 获取策略参数
+            strategy_params = self.get_strategy_params()
+            
+            # 对于AI Sentiment策略，启用verbose_log以显示实时状态
+            strategy_params['verbose_log'] = True
+            strategy_params['printlog'] = True
+            
+            # 显示策略参数
+            params_info = f"\nStrategy Parameters:\n"
+            for param_name, value in strategy_params.items():
+                params_info += f"  {param_name}: {value}\n"
+            self.root.after(0, lambda: self.append_output(params_info, 'info'))
+            
+            # 创建带参数的策略类
+            class CustomAISentimentStrategy(AISentimentStrategy):
+                params = tuple((k, v) for k, v in strategy_params.items())
+            
+            # 使用实时输出捕获
+            import queue
+            
+            output_queue = queue.Queue()
+            error_queue = queue.Queue()
+            engine_result = [None]
+            results_result = [None]
+            
+            def capture_output():
+                """在线程中运行回测并实时捕获输出"""
+                try:
+                    # 创建一个自定义的stdout/stderr包装器
+                    class RealTimeOutput:
+                        def __init__(self, queue_obj, original_stream):
+                            self.queue = queue_obj
+                            self.original = original_stream
+                        
+                        def write(self, text):
+                            if text.strip():
+                                self.queue.put(text)
+                            # 同时写入原始流（用于命令行）
+                            if self.original:
+                                self.original.write(text)
+                                self.original.flush()
+                        
+                        def flush(self):
+                            if self.original:
+                                self.original.flush()
+                    
+                    # 保存原始stdout/stderr
+                    original_stdout = sys.stdout
+                    original_stderr = sys.stderr
+                    
+                    # 使用自定义输出捕获
+                    sys.stdout = RealTimeOutput(output_queue, original_stdout)
+                    sys.stderr = RealTimeOutput(error_queue, original_stderr)
+                    
+                    try:
+                        # 运行回测
+                        engine, results = run_backtest(
+                            strategy_class=CustomAISentimentStrategy,
+                            symbol=symbol,
+                            start_date=start_date,
+                            end_date=end_date,
+                            initial_cash=initial_cash,
+                            commission=commission,
+                            plot=False,
+                            strategy_params=strategy_params
+                        )
+                        
+                        engine_result[0] = engine
+                        results_result[0] = results
+                        
+                    finally:
+                        # 恢复原始stdout/stderr
+                        sys.stdout = original_stdout
+                        sys.stderr = original_stderr
+                        # 标记完成
+                        output_queue.put(None)  # 结束标记
+                        
+                except Exception as e:
+                    import traceback
+                    error_queue.put(f"Error in backtest: {e}\n")
+                    error_queue.put(traceback.format_exc())
+                    error_queue.put(None)  # 结束标记
+            
+            # 启动回测线程
+            backtest_thread = threading.Thread(target=capture_output, daemon=True)
+            backtest_thread.start()
+            
+            # 实时处理输出
+            def process_output():
+                """定期检查并显示输出"""
+                try:
+                    # 处理标准输出
+                    while True:
+                        try:
+                            output = output_queue.get_nowait()
+                            if output is None:  # 结束标记
+                                break
+                            if output:
+                                self.root.after(0, lambda o=output: self.append_output(o, 'info'))
+                        except queue.Empty:
+                            break
+                    
+                    # 处理错误输出
+                    while True:
+                        try:
+                            error = error_queue.get_nowait()
+                            if error is None:  # 结束标记
+                                break
+                            if error:
+                                self.root.after(0, lambda e=error: self.append_output(e, 'error'))
+                        except queue.Empty:
+                            break
+                    
+                    # 如果线程还在运行，继续检查
+                    if backtest_thread.is_alive():
+                        self.root.after(100, process_output)  # 每100ms检查一次
+                    else:
+                        # 处理剩余输出
+                        while True:
+                            try:
+                                output = output_queue.get_nowait()
+                                if output:
+                                    self.root.after(0, lambda o=output: self.append_output(o, 'info'))
+                            except queue.Empty:
+                                break
+                        while True:
+                            try:
+                                error = error_queue.get_nowait()
+                                if error:
+                                    self.root.after(0, lambda e=error: self.append_output(e, 'error'))
+                            except queue.Empty:
+                                break
+                        
+                        # 显示结果摘要
+                        if engine_result[0] is not None and results_result[0] is not None:
+                            try:
+                                summary = engine_result[0].get_results_summary(results_result[0])
+                                self.root.after(0, lambda s=summary: self.append_output(s, 'info'))
+                            except Exception as e:
+                                self.root.after(0, lambda: self.append_output(
+                                    f"Warning: Error generating summary: {e}\n", 'warning'
+                                ))
+                        
+                        # 如果用户选择了显示图表
+                        if plot and engine_result[0] is not None:
+                            self.root.after(0, lambda: self.append_output(
+                                "\nGenerating charts...\n", 'info'
+                            ))
+                            self.root.after(100, lambda: self._plot_backtest(engine_result[0]))
+                        
+                        self.root.after(0, lambda: self.status_var.set("Completed"))
+                        self.running = False
+                        self.root.after(0, lambda: self.run_button.config(state='normal'))
+                        
+                except Exception as e:
+                    self.root.after(0, lambda: self.append_output(
+                        f"Error processing output: {e}\n", 'error'
+                    ))
+                    self.running = False
+                    self.root.after(0, lambda: self.run_button.config(state='normal'))
+            
+            # 开始实时处理输出
+            self.root.after(100, process_output)
+            
+        except Exception as e:
+            import traceback
+            error_msg = f"\n{'='*80}\n"
+            error_msg += f"ERROR: {str(e)}\n"
+            error_msg += f"{'='*80}\n"
+            error_msg += f"Traceback:\n{traceback.format_exc()}\n"
+            error_msg += f"{'='*80}\n"
+            self.root.after(0, lambda m=error_msg: self.append_output(m, 'error'))
+            self.root.after(0, lambda: self.status_var.set("Error"))
             self.running = False
             self.root.after(0, lambda: self.run_button.config(state='normal'))
 

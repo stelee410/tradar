@@ -26,9 +26,9 @@ class AIMACDStrategy(bt.Strategy):
     """
 
     params = (
-        ('fast_period', 72),      # 快速 EMA 周期（AI优化后设置）
-        ('slow_period', 156),     # 慢速 EMA 周期（AI优化后设置）
-        ('signal_period', 54),    # 信号线周期（AI优化后设置）
+        ('fast_period', 12),      # 快速 EMA 周期（AI优化后设置，日线）
+        ('slow_period', 26),      # 慢速 EMA 周期（AI优化后设置，日线）
+        ('signal_period', 9),     # 信号线周期（AI优化后设置，日线）
         ('printlog', True),       # 是否打印交易日志
     )
 
@@ -177,13 +177,13 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
     if not api_key:
         print("警告: 未找到OpenAI API密钥，使用默认参数")
         return {
-            'fast_period': 72,
-            'slow_period': 156,
-            'signal_period': 54
+            'fast_period': 12,
+            'slow_period': 26,
+            'signal_period': 9
         }
 
-    # 计算历史数据范围：从 end_date 往前730天（2年）到 start_date，用于AI优化参数
-    # 注意：4小时数据只能获取最近730天的数据，所以历史数据的结束日期不能早于 end_date - 730天
+    # 计算历史数据范围：从 end_date 往前2年到 start_date，用于AI优化参数
+    # 注意：日线数据可以获取更长时间的历史数据
     from data_provider import DataProvider
 
     if end_date is None:
@@ -191,7 +191,7 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
     else:
         data_end_date = datetime.strptime(end_date, '%Y-%m-%d')
     
-    # 4小时数据的最早可用日期：end_date - 730天
+    # 日线数据的最早可用日期：end_date - 2年（730天）
     earliest_available_date = data_end_date - timedelta(days=730)
     
     # 历史数据的结束日期是回测的 start_date（用于优化参数）
@@ -204,7 +204,7 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
     # 确保历史数据的结束日期不早于最早可用日期
     # 如果 start_date 早于 earliest_available_date，则使用 earliest_available_date 作为结束日期
     if data_end_date_for_ai < earliest_available_date:
-        print(f"⚠️  注意: 回测开始日期 {start_date} 早于4小时数据的最早可用日期 {earliest_available_date.strftime('%Y-%m-%d')}")
+        print(f"⚠️  注意: 回测开始日期 {start_date} 早于历史数据的最早可用日期 {earliest_available_date.strftime('%Y-%m-%d')}")
         print(f"   将使用 {earliest_available_date.strftime('%Y-%m-%d')} 作为历史数据的结束日期")
         data_end_date_for_ai = earliest_available_date
     
@@ -238,9 +238,9 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
         print(f"   建议: 调整回测开始日期，确保从结束日期往前至少2年有足够的数据")
         print("使用默认参数")
         return {
-            'fast_period': 72,
-            'slow_period': 156,
-            'signal_period': 54
+            'fast_period': 12,
+            'slow_period': 26,
+            'signal_period': 9
         }
     elif days_diff < 30:
         print(f"⚠️  警告: 历史数据范围较短（{days_diff}天），可能影响AI优化效果")
@@ -252,13 +252,13 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
         print(f"回测数据范围: {start_date} 到 {end_date if end_date else 'now'}")
     print(f"说明: 使用回测开始日期之前的历史数据来优化MACD参数")
 
-    dp = DataProvider(interval='4h')
+    dp = DataProvider(interval='1d')
     try:
         print(f"正在从 Yahoo Finance 获取数据...")
         print(f"  股票代码: {symbol}")
         print(f"  开始日期: {data_start_str}")
         print(f"  结束日期: {data_end_str_for_ai}")
-        print(f"  时间间隔: 4小时")
+        print(f"  时间间隔: 日线")
         
         historical_data = dp.fetch_data(symbol, data_start_str, data_end_str_for_ai)
         
@@ -269,7 +269,7 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
             print("   1. 网络连接问题")
             print("   2. Yahoo Finance API 暂时不可用")
             print("   3. 股票代码不正确")
-            print("   4. 日期范围超出可获取范围（4小时数据最多2年）")
+            print("   4. 日期范围超出可获取范围")
             print("使用默认参数")
             return {
                 'fast_period': 72,
@@ -279,7 +279,7 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
         
         if historical_data.empty:
             print(f"❌ 获取历史数据失败: 返回的 DataFrame 为空")
-            print(f"   日期范围可能没有可用的4小时数据")
+            print(f"   日期范围可能没有可用的日线数据")
             print("使用默认参数")
             return {
                 'fast_period': 72,
@@ -330,9 +330,9 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
         traceback.print_exc()
         print("使用默认参数")
         return {
-            'fast_period': 72,
-            'slow_period': 156,
-            'signal_period': 54
+            'fast_period': 12,
+            'slow_period': 26,
+            'signal_period': 9
         }
 
     # 准备数据摘要给AI分析
@@ -363,9 +363,9 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
         print(f"处理历史数据时出错: {e}")
         print("使用默认参数")
         return {
-            'fast_period': 72,
-            'slow_period': 156,
-            'signal_period': 54
+            'fast_period': 12,
+            'slow_period': 26,
+            'signal_period': 9
         }
 
     # 构建提示词
@@ -374,7 +374,7 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
 
 股票代码: {symbol}
 数据周期: {data_summary['period']}
-数据点数: {data_summary['total_bars']} (4小时K线)
+数据点数: {data_summary['total_bars']} (日线K线)
 价格统计:
 - 平均价: ${data_summary['price_stats']['mean']:.2f}
 - 标准差: ${data_summary['price_stats']['std']:.2f}
@@ -384,12 +384,12 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
 - 近期趋势: {data_summary['recent_trend']}
 
 注意事项:
-1. 这是4小时K线数据，1个交易日 = 6个4小时周期
-2. 传统日线MACD参数 (12, 26, 9) 对应4小时线应该是 (72, 156, 54)
+1. 这是日线K线数据
+2. 传统日线MACD参数 (12, 26, 9) 是标准参数
 3. 需要根据该股票的波动率和趋势特征进行调整
-4. Fast Period范围: 30-300
-5. Slow Period范围: 60-600
-6. Signal Period范围: 18-180
+4. Fast Period范围: 5-50
+5. Slow Period范围: 10-100
+6. Signal Period范围: 3-30
 7. Fast Period必须小于Slow Period
 
 请分析该股票特征，推荐最优的MACD参数。
@@ -429,18 +429,18 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
             params = json.loads(json_match.group())
 
             # 验证参数有效性
-            fast = params.get('fast_period', 72)
-            slow = params.get('slow_period', 156)
-            signal = params.get('signal_period', 54)
+            fast = params.get('fast_period', 12)
+            slow = params.get('slow_period', 26)
+            signal = params.get('signal_period', 9)
 
-            # 参数范围检查
-            fast = max(30, min(300, fast))
-            slow = max(60, min(600, slow))
-            signal = max(18, min(180, signal))
+            # 参数范围检查（日线参数范围）
+            fast = max(5, min(50, fast))
+            slow = max(10, min(100, slow))
+            signal = max(3, min(30, signal))
 
             # 确保fast < slow
             if fast >= slow:
-                slow = fast + 30
+                slow = fast + 5
 
             optimized_params = {
                 'fast_period': int(fast),
@@ -463,9 +463,9 @@ def optimize_macd_with_ai(symbol, start_date=None, end_date=None, api_key=None, 
         print(f"AI优化失败: {e}")
         print("使用默认参数")
         return {
-            'fast_period': 72,
-            'slow_period': 156,
-            'signal_period': 54
+            'fast_period': 12,
+            'slow_period': 26,
+            'signal_period': 9
         }
 
 

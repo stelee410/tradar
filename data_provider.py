@@ -12,7 +12,7 @@ import warnings
 class DataProvider:
     """数据提供者类，用于从 Yahoo Finance 获取股票数据"""
     
-    def __init__(self, max_retries=3, retry_delay=3, interval='4h'):
+    def __init__(self, max_retries=3, retry_delay=3, interval='1d'):
         """
         初始化数据提供者
 

@@ -14,9 +14,9 @@ class MACDStrategy(bt.Strategy):
     """
     
     params = (
-        ('fast_period', 72),      # 快速 EMA 周期 (12天 * 6 = 72个4小时周期)
-        ('slow_period', 156),     # 慢速 EMA 周期 (26天 * 6 = 156个4小时周期)
-        ('signal_period', 54),    # 信号线周期 (9天 * 6 = 54个4小时周期)
+        ('fast_period', 12),      # 快速 EMA 周期 (日线)
+        ('slow_period', 26),      # 慢速 EMA 周期 (日线)
+        ('signal_period', 9),     # 信号线周期 (日线)
         ('printlog', True),       # 是否打印交易日志
     )
     
