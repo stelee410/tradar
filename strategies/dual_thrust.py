@@ -24,9 +24,9 @@ class DualThrustStrategy(bt.Strategy):
     """
 
     params = (
-        ('lookback', 4),          # Number of days to look back / 回看天数
-        ('k1', 0.5),              # Upper threshold coefficient / 上阈值系数
-        ('k2', 0.5),              # Lower threshold coefficient / 下阈值系数
+        ('lookback', 24),         # Number of 4h periods to look back (4天 * 6 = 24个4小时周期)
+        ('k1', 0.5),              # Upper threshold coefficient / 上阈值系数（不变）
+        ('k2', 0.5),              # Lower threshold coefficient / 下阈值系数（不变）
         ('printlog', True),       # Print trade logs / 打印交易日志
     )
 

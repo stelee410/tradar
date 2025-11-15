@@ -12,16 +12,18 @@ import warnings
 class DataProvider:
     """数据提供者类，用于从 Yahoo Finance 获取股票数据"""
     
-    def __init__(self, max_retries=3, retry_delay=3):
+    def __init__(self, max_retries=3, retry_delay=3, interval='4h'):
         """
         初始化数据提供者
-        
+
         Args:
             max_retries: 最大重试次数
             retry_delay: 重试延迟（秒）
+            interval: 数据时间间隔 ('1d', '4h', '1h', etc.)
         """
         self.max_retries = max_retries
         self.retry_delay = retry_delay
+        self.interval = interval
     
     def fetch_data(self, symbol, start_date, end_date):
         """
@@ -49,11 +51,12 @@ class DataProvider:
                 # 方法 1a: 使用 period 参数（更可靠）
                 try:
                     period = self._calculate_period(start_date, end_date)
-                    print(f"Attempt {attempt + 1}: Trying period='{period}' method...")
+                    print(f"Attempt {attempt + 1}: Trying period='{period}' method with interval='{self.interval}'...")
                     data = ticker.history(
-                        period=period, 
-                        auto_adjust=True, 
-                        prepost=False, 
+                        period=period,
+                        interval=self.interval,
+                        auto_adjust=True,
+                        prepost=False,
                         actions=False
                     )
                     
@@ -68,24 +71,26 @@ class DataProvider:
                     print(f"  Period method failed: {str(e1)[:100]}")
                     # 方法 1b: 使用 start/end 日期
                     try:
-                        print(f"Attempt {attempt + 1}: Trying start/end date method...")
+                        print(f"Attempt {attempt + 1}: Trying start/end date method with interval='{self.interval}'...")
                         data = ticker.history(
-                            start=start_date, 
-                            end=end_date, 
-                            auto_adjust=True, 
-                            prepost=False, 
+                            start=start_date,
+                            end=end_date,
+                            interval=self.interval,
+                            auto_adjust=True,
+                            prepost=False,
                             actions=False
                         )
                     except Exception as e2:
                         print(f"  Start/end method failed: {str(e2)[:100]}")
                         # 方法 2: 尝试 download 函数
                         try:
-                            print(f"Attempt {attempt + 1}: Trying download function...")
+                            print(f"Attempt {attempt + 1}: Trying download function with interval='{self.interval}'...")
                             data = yf.download(
-                                symbol, 
-                                start=start_date, 
-                                end=end_date, 
-                                progress=False, 
+                                symbol,
+                                start=start_date,
+                                end=end_date,
+                                interval=self.interval,
+                                progress=False,
                                 auto_adjust=True,
                                 actions=False
                             )
@@ -107,8 +112,8 @@ class DataProvider:
                         col.capitalize() if isinstance(col, str) else col 
                         for col in data.columns
                     ]
-                    print(f"Successfully downloaded {len(data)} data points")
-                    print(f"Date range: {data.index[0].date()} to {data.index[-1].date()}")
+                    print(f"Successfully downloaded {len(data)} data points (interval: {self.interval})")
+                    print(f"Date range: {data.index[0]} to {data.index[-1]}")
                     return data
                 else:
                     raise ValueError(f"Empty data returned for {symbol}")

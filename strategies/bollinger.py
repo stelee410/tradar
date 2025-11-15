@@ -20,8 +20,8 @@ class BollingerBandsStrategy(bt.Strategy):
     """
 
     params = (
-        ('period', 20),           # Bollinger Bands period / 布林带周期
-        ('devfactor', 2.0),       # Standard deviation factor / 标准差倍数
+        ('period', 120),          # Bollinger Bands period (20天 * 6 = 120个4小时周期)
+        ('devfactor', 2.0),       # Standard deviation factor / 标准差倍数（不变）
         ('printlog', True),       # Print trade logs / 打印交易日志
     )
 

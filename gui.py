@@ -33,42 +33,43 @@ STRATEGIES = {
 }
 
 # 策略参数定义（参数名、中文名、默认值、最小值、最大值、描述）
+# 注意：所有周期参数已调整为4小时K线 (日线 * 6)
 STRATEGY_PARAMS = {
     'MACD Strategy': [
-        ('fast_period', 'Fast EMA Period', 12, 5, 50, 'Fast EMA period (快速EMA周期)'),
-        ('slow_period', 'Slow EMA Period', 26, 10, 100, 'Slow EMA period (慢速EMA周期)'),
-        ('signal_period', 'Signal Period', 9, 3, 30, 'Signal line period (信号线周期)'),
+        ('fast_period', 'Fast EMA Period', 72, 30, 300, 'Fast EMA period (快速EMA周期 - 4h)'),
+        ('slow_period', 'Slow EMA Period', 156, 60, 600, 'Slow EMA period (慢速EMA周期 - 4h)'),
+        ('signal_period', 'Signal Period', 54, 18, 180, 'Signal line period (信号线周期 - 4h)'),
     ],
     'RSI Strategy': [
-        ('period', 'RSI Period', 14, 5, 50, 'RSI calculation period (RSI计算周期)'),
+        ('period', 'RSI Period', 84, 30, 300, 'RSI calculation period (RSI计算周期 - 4h)'),
         ('oversold', 'Oversold Threshold', 30, 10, 40, 'Oversold threshold (超卖阈值)'),
         ('overbought', 'Overbought Threshold', 70, 60, 90, 'Overbought threshold (超买阈值)'),
     ],
     'MA Strategy': [
-        ('fast_period', 'Fast MA Period', 10, 5, 50, 'Fast moving average period (快速均线周期)'),
-        ('slow_period', 'Slow MA Period', 30, 20, 200, 'Slow moving average period (慢速均线周期)'),
+        ('fast_period', 'Fast MA Period', 60, 30, 300, 'Fast moving average period (快速均线周期 - 4h)'),
+        ('slow_period', 'Slow MA Period', 180, 120, 1200, 'Slow moving average period (慢速均线周期 - 4h)'),
     ],
     'Bollinger Bands Strategy': [
-        ('period', 'BB Period', 20, 10, 50, 'Bollinger Bands period (布林带周期)'),
+        ('period', 'BB Period', 120, 60, 300, 'Bollinger Bands period (布林带周期 - 4h)'),
         ('devfactor', 'Deviation Factor', 2.0, 1.0, 3.0, 'Standard deviation factor (标准差倍数)'),
     ],
     'Dual Thrust Strategy': [
-        ('lookback', 'Lookback Days', 4, 2, 10, 'Number of days to look back (回看天数)'),
+        ('lookback', 'Lookback Periods', 24, 12, 60, 'Number of 4h periods to look back (回看周期 - 4h)'),
         ('k1', 'Upper Coefficient', 0.5, 0.1, 1.0, 'Upper threshold coefficient (上阈值系数)'),
         ('k2', 'Lower Coefficient', 0.5, 0.1, 1.0, 'Lower threshold coefficient (下阈值系数)'),
     ],
     'Momentum Strategy': [
-        ('roc_period', 'ROC Period', 12, 5, 30, 'Rate of Change period (ROC周期)'),
-        ('adx_period', 'ADX Period', 14, 7, 30, 'ADX period (ADX周期)'),
+        ('roc_period', 'ROC Period', 72, 30, 180, 'Rate of Change period (ROC周期 - 4h)'),
+        ('adx_period', 'ADX Period', 84, 42, 180, 'ADX period (ADX周期 - 4h)'),
         ('adx_threshold', 'ADX Threshold', 25, 15, 40, 'ADX threshold for trend strength (ADX趋势强度阈值)'),
-        ('ema_fast', 'Fast EMA', 12, 5, 30, 'Fast EMA period (快速EMA周期)'),
-        ('ema_slow', 'Slow EMA', 26, 15, 50, 'Slow EMA period (慢速EMA周期)'),
+        ('ema_fast', 'Fast EMA', 72, 30, 180, 'Fast EMA period (快速EMA周期 - 4h)'),
+        ('ema_slow', 'Slow EMA', 156, 90, 300, 'Slow EMA period (慢速EMA周期 - 4h)'),
         ('volume_factor', 'Volume Factor', 1.2, 1.0, 2.0, 'Volume confirmation factor (成交量确认因子)'),
     ],
     'Turtle Strategy': [
-        ('entry_period', 'Entry Period', 20, 10, 50, 'Entry breakout period (入场突破周期)'),
-        ('exit_period', 'Exit Period', 10, 5, 30, 'Exit breakout period (出场突破周期)'),
-        ('atr_period', 'ATR Period', 14, 7, 30, 'ATR period (ATR周期)'),
+        ('entry_period', 'Entry Period', 120, 60, 300, 'Entry breakout period (入场突破周期 - 4h)'),
+        ('exit_period', 'Exit Period', 60, 30, 180, 'Exit breakout period (出场突破周期 - 4h)'),
+        ('atr_period', 'ATR Period', 84, 42, 180, 'ATR period (ATR周期 - 4h)'),
         ('risk_percent', 'Risk Percent', 0.02, 0.01, 0.05, 'Risk per trade (每笔交易风险)'),
         ('stop_atr', 'Stop Loss ATR', 2.0, 1.0, 4.0, 'Stop loss in ATR units (止损ATR倍数)'),
     ],

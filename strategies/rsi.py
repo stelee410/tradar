@@ -14,9 +14,9 @@ class RSIStrategy(bt.Strategy):
     """
     
     params = (
-        ('period', 14),           # RSI 周期
-        ('oversold', 30),         # 超卖阈值
-        ('overbought', 70),       # 超买阈值
+        ('period', 84),           # RSI 周期 (14天 * 6 = 84个4小时周期)
+        ('oversold', 30),         # 超卖阈值（不变）
+        ('overbought', 70),       # 超买阈值（不变）
         ('printlog', True),       # 是否打印交易日志
     )
     

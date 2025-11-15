@@ -33,10 +33,10 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
 ## Features
 
 - **7种经典交易策略**：MACD、RSI、MA、Bollinger Bands、Dual Thrust、Momentum、Turtle
+- **4小时K线交易** - 更高频率，更多交易机会
 - Automatic data fetching using Yahoo Finance
 - Comprehensive backtesting with performance metrics
 - Visual charts showing strategy performance
-- Daily trading strategy
 - 模块化设计，易于扩展和维护
 - **GUI界面，简单易用**
 - 基于GitHub顶级量化交易策略研究实现
@@ -91,9 +91,14 @@ python gui.py
 - 每个股票的每个策略都可以保存独立的参数配置
 
 **示例参数调整**：
-- MACD策略：调整快速/慢速EMA周期（如 8/20 vs 12/26）
+- MACD策略：调整快速/慢速EMA周期（如 60/120 vs 72/156）
 - RSI策略：调整超买超卖阈值（如 25/75 vs 30/70）
 - Turtle策略：调整入场/出场周期和风险百分比
+
+**重要说明**：
+- 📊 系统使用 **4小时K线数据** 进行交易
+- 🔢 所有参数已调整为4小时时间框架（日线参数 × 6）
+- 详细说明请查看 [4H_TRADING_NOTES.md](4H_TRADING_NOTES.md)
 
 详细使用说明请查看 [GUI_USAGE.md](GUI_USAGE.md)
 
