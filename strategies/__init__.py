@@ -4,6 +4,8 @@
 """
 
 from .macd import MACDStrategy
+from .rsi import RSIStrategy
+from .ma import MAStrategy
 
-__all__ = ['MACDStrategy']
+__all__ = ['MACDStrategy', 'RSIStrategy', 'MAStrategy']
 
