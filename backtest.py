@@ -70,6 +70,122 @@ class BacktestEngine:
         
         return results
     
+    def get_results_summary(self, results):
+        """
+        获取格式化的回测结果总结字符串
+        
+        Args:
+            results: backtrader 回测结果
+        
+        Returns:
+            str: 格式化的结果字符串
+        """
+        if not results:
+            return "No results available."
+        
+        strat = results[0]
+        lines = []
+        
+        # 最终投资组合价值
+        final_value = self.cerebro.broker.getvalue()
+        total_return = final_value - self.initial_cash
+        total_return_pct = ((final_value / self.initial_cash - 1) * 100)
+        
+        lines.append("\n" + "="*80)
+        lines.append("TRADING SUMMARY")
+        lines.append("="*80)
+        lines.append(f"\nInitial Portfolio Value: ${self.initial_cash:,.2f}")
+        lines.append(f"Final Portfolio Value: ${final_value:,.2f}")
+        lines.append(f"Total Return: ${total_return:,.2f} ({total_return_pct:.2f}%)")
+        
+        # 性能指标
+        lines.append(f"\n{'='*80}")
+        lines.append("PERFORMANCE METRICS")
+        lines.append(f"{'='*80}")
+        
+        # Sharpe 比率
+        sharpe = strat.analyzers.sharpe.get_analysis()
+        sharpe_ratio = sharpe.get('sharperatio', None)
+        lines.append(f"Sharpe Ratio: {sharpe_ratio:.4f}" if sharpe_ratio else "Sharpe Ratio: N/A")
+        
+        # 回撤
+        drawdown = strat.analyzers.drawdown.get_analysis()
+        lines.append(f"Max Drawdown: {drawdown.max.drawdown:.2f}%")
+        lines.append(f"Max Drawdown Period: {drawdown.max.len} days")
+        
+        # 收益率
+        returns = strat.analyzers.returns.get_analysis()
+        rtot = returns.get('rtot', 0)
+        rnorm100 = returns.get('rnorm100', 0)
+        lines.append(f"Total Return: {rtot*100:.2f}%")
+        lines.append(f"Average Annual Return: {rnorm100:.2f}%")
+        
+        # 交易分析
+        trades = strat.analyzers.trades.get_analysis()
+        total_trades = trades.total.closed if hasattr(trades, 'total') else 0
+        
+        lines.append(f"\n{'='*80}")
+        lines.append("TRADE STATISTICS")
+        lines.append(f"{'='*80}")
+        lines.append(f"\nTotal Trades: {total_trades}")
+        
+        if total_trades > 0:
+            won = trades.won.total if hasattr(trades.won, 'total') else 0
+            lost = trades.lost.total if hasattr(trades.lost, 'total') else 0
+            win_rate = (won / total_trades * 100) if total_trades > 0 else 0
+            
+            lines.append(f"Winning Trades: {won}")
+            lines.append(f"Losing Trades: {lost}")
+            lines.append(f"Win Rate: {win_rate:.2f}%")
+            
+            # 平均盈亏
+            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'average'):
+                avg_win = trades.won.pnl.average
+                lines.append(f"Average Win: ${avg_win:.2f}")
+            
+            if hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'average'):
+                avg_loss = trades.lost.pnl.average
+                lines.append(f"Average Loss: ${avg_loss:.2f}")
+            
+            # 最大盈亏
+            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'max'):
+                max_win = trades.won.pnl.max
+                lines.append(f"Largest Win: ${max_win:.2f}")
+            
+            if hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'max'):
+                max_loss = trades.lost.pnl.max
+                lines.append(f"Largest Loss: ${max_loss:.2f}")
+            
+            # 盈亏比
+            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'average') and \
+               hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'average') and \
+               trades.lost.pnl.average != 0:
+                profit_factor = abs(trades.won.pnl.average / trades.lost.pnl.average)
+                lines.append(f"Profit Factor: {profit_factor:.2f}")
+            
+            # 总盈亏
+            if hasattr(trades.won, 'pnl') and hasattr(trades.won.pnl, 'total'):
+                total_won = trades.won.pnl.total
+                lines.append(f"Total Profit: ${total_won:.2f}")
+            
+            if hasattr(trades.lost, 'pnl') and hasattr(trades.lost.pnl, 'total'):
+                total_lost = trades.lost.pnl.total
+                lines.append(f"Total Loss: ${total_lost:.2f}")
+            
+            # 平均持仓时间
+            if hasattr(trades, 'len') and hasattr(trades.len, 'average'):
+                avg_length = trades.len.average
+                lines.append(f"Average Trade Length: {avg_length:.1f} days")
+        
+        # 净资产（最终投资组合价值）
+        lines.append(f"\n{'='*80}")
+        lines.append("NET ASSETS")
+        lines.append(f"{'='*80}")
+        lines.append(f"\nNet Assets (Final Portfolio Value): ${final_value:,.2f}")
+        lines.append(f"\n{'='*80}\n")
+        
+        return "\n".join(lines)
+    
     def print_results(self, results):
         """
         打印回测结果
@@ -77,59 +193,8 @@ class BacktestEngine:
         Args:
             results: backtrader 回测结果
         """
-        if not results:
-            return
-        
-        strat = results[0]
-        
-        # 打印最终投资组合价值
-        final_value = self.cerebro.broker.getvalue()
-        print(f'\nFinal Portfolio Value: ${final_value:,.2f}')
-        print(
-            f'Total Return: ${final_value - self.initial_cash:,.2f} '
-            f'({((final_value/self.initial_cash - 1) * 100):.2f}%)'
-        )
-        
-        # 打印性能指标
-        print(f"\n{'='*80}")
-        print("PERFORMANCE METRICS")
-        print(f"{'='*80}")
-        
-        # Sharpe 比率
-        sharpe = strat.analyzers.sharpe.get_analysis()
-        print(f"Sharpe Ratio: {sharpe.get('sharperatio', 'N/A')}")
-        
-        # 回撤
-        drawdown = strat.analyzers.drawdown.get_analysis()
-        print(f"Max Drawdown: {drawdown.max.drawdown:.2f}%")
-        print(f"Max Drawdown Period: {drawdown.max.len} days")
-        
-        # 收益率
-        returns = strat.analyzers.returns.get_analysis()
-        rtot = returns.get('rtot', 0)
-        rnorm100 = returns.get('rnorm100', 0)
-        print(f"Total Return: {rtot*100:.2f}%")
-        print(f"Average Annual Return: {rnorm100:.2f}%")
-        
-        # 交易分析
-        trades = strat.analyzers.trades.get_analysis()
-        total_trades = trades.total.closed if hasattr(trades, 'total') else 0
-        print(f"\nTotal Trades: {total_trades}")
-        
-        if total_trades > 0:
-            won = trades.won.total if hasattr(trades.won, 'total') else 0
-            lost = trades.lost.total if hasattr(trades.lost, 'total') else 0
-            win_rate = (won / total_trades * 100) if total_trades > 0 else 0
-            print(f"Winning Trades: {won}")
-            print(f"Losing Trades: {lost}")
-            print(f"Win Rate: {win_rate:.2f}%")
-            
-            if hasattr(trades.won, 'pnl'):
-                print(f"Average Win: ${trades.won.pnl.average:.2f}")
-            if hasattr(trades.lost, 'pnl'):
-                print(f"Average Loss: ${trades.lost.pnl.average:.2f}")
-        
-        print(f"{'='*80}\n")
+        summary = self.get_results_summary(results)
+        print(summary)
     
     def plot(self, style='candlestick', barup='green', bardown='red', volume=False):
         """
@@ -169,7 +234,7 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
         plot: 是否绘制图表
     
     Returns:
-        BacktestEngine: 回测引擎实例，失败时返回 None
+        tuple: (BacktestEngine, results) 回测引擎实例和结果，失败时返回 (None, None)
     """
     # 打印回测信息
     print(f"\n{'='*80}")
@@ -184,7 +249,7 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
     # 获取数据
     data = fetch_stock_data(symbol, start_date, end_date)
     if data is None:
-        return None
+        return None, None
     
     # 创建并设置回测引擎
     engine = BacktestEngine(initial_cash=initial_cash, commission=commission)
@@ -200,5 +265,5 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
     if plot:
         engine.plot()
     
-    return engine
+    return engine, results
 

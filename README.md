@@ -12,8 +12,13 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
   - **`strategies/macd.py`** - MACD 交易策略实现
   - **`strategies/rsi.py`** - RSI 交易策略实现
   - **`strategies/ma.py`** - MA（移动平均）交易策略实现
+  - **`strategies/bollinger.py`** - 布林带均值回归策略
+  - **`strategies/dual_thrust.py`** - 双轨突破策略
+  - **`strategies/momentum.py`** - 高级动量策略
+  - **`strategies/turtle.py`** - 海龟交易策略
 - **`backtest.py`** - 回测引擎模块，负责运行回测和性能分析
-- **`main.py`** - 主入口文件，用于运行回测
+- **`main.py`** - 主入口文件，用于运行回测（命令行）
+- **`gui.py`** - GUI界面，提供图形化操作界面
 - **`macd_strategy.py`** - 向后兼容文件（已重构）
 
 ### 添加新策略
@@ -26,12 +31,14 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
 
 ## Features
 
-- MACD-based trading signals (bullish/bearish crossovers)
+- **7种经典交易策略**：MACD、RSI、MA、Bollinger Bands、Dual Thrust、Momentum、Turtle
 - Automatic data fetching using Yahoo Finance
 - Comprehensive backtesting with performance metrics
 - Visual charts showing strategy performance
 - Daily trading strategy
 - 模块化设计，易于扩展和维护
+- **GUI界面，简单易用**
+- 基于GitHub顶级量化交易策略研究实现
 
 ## Installation
 
@@ -42,7 +49,35 @@ pip install -r requirements.txt
 
 ## Usage
 
-### 方式 1: 使用命令行参数（推荐）
+### 方式 1: 使用GUI界面（最简单）
+
+```bash
+python gui.py
+```
+
+启动GUI后：
+1. 在"Strategy"下拉菜单中选择交易策略（7种策略可选）
+2. 输入股票代码（如 AAPL, MSFT, GOOGL）
+3. 设置开始和结束日期（格式：YYYY-MM-DD）
+4. 设置初始资金和佣金率（可选）
+5. 勾选"Show Chart"以显示图表
+6. 点击"Run Backtest"按钮开始回测
+7. 在输出区域查看回测结果
+
+**可用策略**：
+- MACD Strategy - MACD指标交叉策略
+- RSI Strategy - RSI超买超卖策略
+- MA Strategy - 移动平均交叉策略
+- Bollinger Bands Strategy - 布林带均值回归策略
+- Dual Thrust Strategy - 双轨突破策略
+- Momentum Strategy - 高级动量策略
+- Turtle Strategy - 海龟交易策略
+
+**快捷键**：
+- `Enter` - 运行回测
+- `Escape` - 退出程序
+
+### 方式 2: 使用命令行参数
 
 ```bash
 # 运行 MACD 策略（默认）
@@ -70,12 +105,12 @@ python main.py --strategy rsi --no-plot
 python main.py --help
 ```
 
-### 方式 2: 使用向后兼容文件
+### 方式 3: 使用向后兼容文件
 ```bash
 python macd_strategy.py
 ```
 
-### 方式 3: 在代码中使用模块
+### 方式 4: 在代码中使用模块
 ```python
 from strategies import MACDStrategy, RSIStrategy, MAStrategy
 from backtest import run_backtest
@@ -109,8 +144,8 @@ run_backtest(
 
 ## Strategy Details
 
-### MACD Strategy
-**买入信号**: MACD 线上穿信号线（看涨交叉）  
+### 1. MACD Strategy (MACD指标策略)
+**买入信号**: MACD 线上穿信号线（看涨交叉）
 **卖出信号**: MACD 线下穿信号线（看跌交叉）
 
 **参数**:
@@ -118,8 +153,12 @@ run_backtest(
 - Slow EMA: 26 周期
 - Signal Line: 9 周期
 
-### RSI Strategy
-**买入信号**: RSI < 30（超卖）  
+**适用场景**: 趋势跟踪，适合有明显趋势的市场
+
+---
+
+### 2. RSI Strategy (RSI超买超卖策略)
+**买入信号**: RSI < 30（超卖）
 **卖出信号**: RSI > 70（超买）
 
 **参数**:
@@ -127,13 +166,104 @@ run_backtest(
 - Oversold: 30（超卖阈值）
 - Overbought: 70（超买阈值）
 
-### MA Strategy
-**买入信号**: 短期均线上穿长期均线（黄金交叉）  
+**适用场景**: 震荡市场，价格在一定区间内波动
+
+---
+
+### 3. MA Strategy (移动平均交叉策略)
+**买入信号**: 短期均线上穿长期均线（黄金交叉）
 **卖出信号**: 短期均线下穿长期均线（死亡交叉）
 
 **参数**:
 - Fast Period: 10 周期（短期均线）
 - Slow Period: 30 周期（长期均线）
+
+**适用场景**: 中长期趋势交易
+
+---
+
+### 4. Bollinger Bands Strategy (布林带均值回归策略)
+**买入信号**: 价格触及或跌破下轨（超卖）
+**卖出信号**: 价格触及或突破上轨（超买）
+
+**参数**:
+- Period: 20 周期
+- Standard Deviation: 2.0 倍标准差
+
+**策略逻辑**:
+- 布林带由中轨（20日移动平均）和上下轨（±2倍标准差）组成
+- 价格在下轨附近为超卖，倾向回归中轨
+- 价格在上轨附近为超买，倾向回落
+
+**适用场景**: 均值回归市场，适合横盘震荡行情
+
+---
+
+### 5. Dual Thrust Strategy (双轨突破策略)
+**买入信号**: 价格突破上阈值
+**卖出信号**: 价格跌破下阈值
+
+**参数**:
+- Lookback: 4 天
+- k1: 0.5（上阈值系数）
+- k2: 0.5（下阈值系数）
+
+**策略逻辑**:
+- 基于前N天的价格范围计算上下阈值
+- Range = max(HH - LC, HC - LL)
+- Upper = Open + k1 × Range
+- Lower = Open - k2 × Range
+
+**适用场景**: 突破交易，适合波动较大的市场
+
+---
+
+### 6. Momentum Strategy (高级动量策略)
+**买入信号**:
+- ROC > 0（正动量）
+- ADX > 25（强趋势）
+- 快速EMA上穿慢速EMA
+- 成交量 > 平均成交量 × 1.2
+
+**卖出信号**:
+- ROC < 0（动量反转）
+- 快速EMA下穿慢速EMA
+- ADX < 17.5（趋势减弱）
+
+**参数**:
+- ROC Period: 12
+- ADX Period: 14
+- Fast EMA: 12
+- Slow EMA: 26
+
+**策略逻辑**:
+- 综合多个动量指标确认信号
+- ROC衡量价格变化率
+- ADX衡量趋势强度
+- 成交量确认市场参与度
+
+**适用场景**: 强趋势市场，需要多重确认的谨慎交易
+
+---
+
+### 7. Turtle Strategy (海龟交易策略)
+**买入信号**: 价格突破过去20日最高价
+**卖出信号**:
+- 价格跌破过去10日最低价
+- 止损：入场价 - 2×ATR
+
+**参数**:
+- Entry Period: 20（入场突破周期）
+- Exit Period: 10（出场突破周期）
+- ATR Period: 14
+- Stop Loss: 2 × ATR
+
+**策略逻辑**:
+- 唐奇安通道突破系统
+- 基于ATR的动态止损
+- 基于风险的仓位管理（每笔2%风险）
+
+**适用场景**: 经典趋势跟踪策略，适合各类市场，强调风险管理
 
 ## Performance Metrics
 

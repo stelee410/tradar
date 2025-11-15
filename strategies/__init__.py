@@ -6,6 +6,18 @@
 from .macd import MACDStrategy
 from .rsi import RSIStrategy
 from .ma import MAStrategy
+from .bollinger import BollingerBandsStrategy
+from .dual_thrust import DualThrustStrategy
+from .momentum import MomentumStrategy
+from .turtle import TurtleStrategy
 
-__all__ = ['MACDStrategy', 'RSIStrategy', 'MAStrategy']
+__all__ = [
+    'MACDStrategy',
+    'RSIStrategy',
+    'MAStrategy',
+    'BollingerBandsStrategy',
+    'DualThrustStrategy',
+    'MomentumStrategy',
+    'TurtleStrategy'
+]
 

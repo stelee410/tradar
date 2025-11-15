@@ -5,7 +5,11 @@
 """
 
 import argparse
-from strategies import MACDStrategy, RSIStrategy, MAStrategy
+from strategies import (
+    MACDStrategy, RSIStrategy, MAStrategy,
+    BollingerBandsStrategy, DualThrustStrategy,
+    MomentumStrategy, TurtleStrategy
+)
 from backtest import run_backtest
 
 
@@ -14,6 +18,10 @@ STRATEGIES = {
     'macd': MACDStrategy,
     'rsi': RSIStrategy,
     'ma': MAStrategy,
+    'bollinger': BollingerBandsStrategy,
+    'dual_thrust': DualThrustStrategy,
+    'momentum': MomentumStrategy,
+    'turtle': TurtleStrategy,
 }
 
 
