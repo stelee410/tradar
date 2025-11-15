@@ -11,6 +11,7 @@ from .dual_thrust import DualThrustStrategy
 from .momentum import MomentumStrategy
 from .turtle import TurtleStrategy
 from .ai_macd import AIMACDStrategy
+from .ai_sentiment import AISentimentStrategy
 
 __all__ = [
     'MACDStrategy',
@@ -20,6 +21,7 @@ __all__ = [
     'DualThrustStrategy',
     'MomentumStrategy',
     'TurtleStrategy',
-    'AIMACDStrategy'
+    'AIMACDStrategy',
+    'AISentimentStrategy'
 ]
 

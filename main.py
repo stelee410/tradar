@@ -9,7 +9,8 @@ import os
 from strategies import (
     MACDStrategy, RSIStrategy, MAStrategy,
     BollingerBandsStrategy, DualThrustStrategy,
-    MomentumStrategy, TurtleStrategy, AIMACDStrategy
+    MomentumStrategy, TurtleStrategy, AIMACDStrategy,
+    AISentimentStrategy
 )
 from backtest import run_backtest
 from strategies.ai_macd import run_ai_macd_backtest
@@ -25,6 +26,7 @@ STRATEGIES = {
     'momentum': MomentumStrategy,
     'turtle': TurtleStrategy,
     'ai_macd': AIMACDStrategy,
+    'ai_sentiment': AISentimentStrategy,
 }
 
 

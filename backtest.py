@@ -328,7 +328,10 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
     # 获取数据
     data = fetch_stock_data(symbol, start_date, end_date)
     if data is None:
+        print(f"数据获取失败: {symbol} {start_date} {end_date}")
         return None, None
+    else:
+        print(f"数据获取成功: {symbol} {start_date} {end_date}")
     
     # 创建并设置回测引擎
     engine = BacktestEngine(initial_cash=initial_cash, commission=commission)

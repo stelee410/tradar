@@ -16,7 +16,8 @@ from contextlib import redirect_stdout, redirect_stderr
 from strategies import (
     MACDStrategy, RSIStrategy, MAStrategy,
     BollingerBandsStrategy, DualThrustStrategy,
-    MomentumStrategy, TurtleStrategy, AIMACDStrategy
+    MomentumStrategy, TurtleStrategy, AIMACDStrategy,
+    AISentimentStrategy
 )
 from backtest import run_backtest
 from strategies.ai_macd import run_ai_macd_backtest, optimize_macd_with_ai, validate_backtest_period
@@ -32,6 +33,7 @@ STRATEGIES = {
     'Momentum Strategy': MomentumStrategy,
     'Turtle Strategy': TurtleStrategy,
     'AI MACD Strategy': AIMACDStrategy,
+    'AI Sentiment Strategy': AISentimentStrategy,
 }
 
 # 策略参数定义（参数名、中文名、默认值、最小值、最大值、描述）
@@ -77,6 +79,14 @@ STRATEGY_PARAMS = {
     ],
     'AI MACD Strategy': [
         # AI MACD策略不需要用户输入参数，由AI自动优化
+    ],
+    'AI Sentiment Strategy': [
+        ('rsi_period', 'RSI Period', 84, 30, 300, 'RSI周期 (4小时)'),
+        ('sma_fast', 'Fast SMA', 60, 30, 180, '快速均线周期 (4小时)'),
+        ('sma_slow', 'Slow SMA', 180, 90, 600, '慢速均线周期 (4小时)'),
+        ('analysis_frequency', 'AI Analysis Freq', 6, 1, 24, 'AI分析频率（每N个bar）'),
+        ('confidence_threshold', 'Confidence Threshold', 0.7, 0.5, 0.95, 'AI置信度阈值'),
+        ('use_ai', 'Use AI Analysis', True, None, None, '是否使用AI分析（布尔值）'),
     ],
 }
 
@@ -354,26 +364,47 @@ class BacktestGUI:
                 font=('Arial', 9)
             ).grid(row=row, column=0, sticky=tk.W, pady=3, padx=(0, 10))
 
-            # 参数输入框
-            var = tk.StringVar(value=str(default))
-            entry = ttk.Entry(self.param_frame, textvariable=var)
-            entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=3, padx=(0, 5))
+            # 检查是否是布尔类型参数
+            is_boolean = isinstance(default, bool)
 
-            # 参数范围和描述
-            range_text = f"[{min_val}-{max_val}]"
-            ttk.Label(
-                self.param_frame,
-                text=range_text,
-                foreground='gray',
-                font=('Arial', 8)
-            ).grid(row=row, column=2, sticky=tk.W, pady=3, padx=(5, 0))
+            if is_boolean:
+                # 布尔参数使用复选框
+                var = tk.BooleanVar(value=default)
+                checkbox = ttk.Checkbutton(
+                    self.param_frame,
+                    variable=var
+                )
+                checkbox.grid(row=row, column=1, sticky=tk.W, pady=3, padx=(0, 5))
+
+                # 描述文字
+                ttk.Label(
+                    self.param_frame,
+                    text="(True/False)",
+                    foreground='gray',
+                    font=('Arial', 8)
+                ).grid(row=row, column=2, sticky=tk.W, pady=3, padx=(5, 0))
+            else:
+                # 数值参数使用输入框
+                var = tk.StringVar(value=str(default))
+                entry = ttk.Entry(self.param_frame, textvariable=var)
+                entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=3, padx=(0, 5))
+
+                # 参数范围和描述
+                range_text = f"[{min_val}-{max_val}]"
+                ttk.Label(
+                    self.param_frame,
+                    text=range_text,
+                    foreground='gray',
+                    font=('Arial', 8)
+                ).grid(row=row, column=2, sticky=tk.W, pady=3, padx=(5, 0))
 
             # 保存变量
             self.param_widgets[param_name] = {
                 'var': var,
                 'min': min_val,
                 'max': max_val,
-                'default': default
+                'default': default,
+                'is_boolean': is_boolean
             }
 
         # 添加按钮框架
@@ -411,7 +442,12 @@ class BacktestGUI:
     def reset_strategy_params(self):
         """重置策略参数为默认值"""
         for param_name, widget_info in self.param_widgets.items():
-            widget_info['var'].set(str(widget_info['default']))
+            if widget_info.get('is_boolean', False):
+                # 布尔参数直接设置
+                widget_info['var'].set(widget_info['default'])
+            else:
+                # 数值参数转换为字符串
+                widget_info['var'].set(str(widget_info['default']))
 
     def get_params_filename(self):
         """
@@ -647,6 +683,10 @@ class BacktestGUI:
 
         # 验证策略参数
         for param_name, widget_info in self.param_widgets.items():
+            # 跳过布尔参数的验证
+            if widget_info.get('is_boolean', False):
+                continue
+
             try:
                 value = float(widget_info['var'].get())
                 min_val = widget_info['min']
@@ -668,10 +708,16 @@ class BacktestGUI:
         """
         params = {}
         for param_name, widget_info in self.param_widgets.items():
-            value = float(widget_info['var'].get())
-            # 如果参数是整数类型（根据默认值判断），转换为整数
-            if isinstance(widget_info['default'], int):
-                value = int(value)
+            # 检查是否是布尔参数
+            if widget_info.get('is_boolean', False):
+                # 布尔参数直接获取值
+                value = widget_info['var'].get()
+            else:
+                # 数值参数需要转换
+                value = float(widget_info['var'].get())
+                # 如果参数是整数类型（根据默认值判断），转换为整数
+                if isinstance(widget_info['default'], int):
+                    value = int(value)
             params[param_name] = value
         return params
 
@@ -680,17 +726,77 @@ class BacktestGUI:
         self.output_text.delete(1.0, tk.END)
         self.status_var.set("Output cleared")
 
+    def _filter_gui_output(self, text):
+        """
+        过滤GUI输出，只保留重要信息
+        
+        Args:
+            text: 原始输出文本
+            
+        Returns:
+            str: 过滤后的文本
+        """
+        if not text:
+            return text
+        
+        lines = text.split('\n')
+        filtered_lines = []
+        
+        for line in lines:
+            # 保留重要的信息
+            # 1. 错误和警告
+            if any(keyword in line for keyword in ['ERROR', '❌', '⚠️', 'Warning', '错误', '警告']):
+                filtered_lines.append(line)
+            # 2. 成功信息
+            elif any(keyword in line for keyword in ['✅', 'Success', '成功', 'completed', '完成']):
+                filtered_lines.append(line)
+            # 3. 交易相关（BUY, SELL, EXECUTED等）
+            elif any(keyword in line.upper() for keyword in ['BUY', 'SELL', 'EXECUTED', 'ORDER', 'TRADE', 'PROFIT', 'LOSS', 'OPERATION']):
+                filtered_lines.append(line)
+            # 4. 回测结果摘要
+            elif any(keyword in line for keyword in ['TRADING SUMMARY', 'PERFORMANCE METRICS', 'TRADE STATISTICS', 'NET ASSETS', '='*80, 'Running Backtest']):
+                filtered_lines.append(line)
+            # 5. 策略参数和配置
+            elif any(keyword in line for keyword in ['Strategy:', 'Symbol:', 'Period:', 'Initial Capital:', 'Commission:', 'Parameters:', 'Strategy Parameters']):
+                filtered_lines.append(line)
+            # 6. AI决策（简化版 - 只保留最终决策）
+            elif '[AI ANALYSIS] FINAL AI DECISION:' in line or '[AI ANALYSIS]   Signal:' in line or '[AI ANALYSIS]   Confidence:' in line or '[AI ANALYSIS]   Reasoning:' in line:
+                filtered_lines.append(line)
+            # 7. 过滤掉详细的调试信息
+            elif any(keyword in line for keyword in ['[DATA COLLECTION]', '[AI ANALYSIS] Starting', '[AI ANALYSIS] Constructing', 
+                                                     '[AI ANALYSIS] Initializing', '[AI ANALYSIS] Sending', '[AI ANALYSIS] Parsing',
+                                                     '[AI ANALYSIS] Validating', '[AI ANALYSIS] ✅ Found', '[AI ANALYSIS] ✅ JSON',
+                                                     '[AI ANALYSIS] ✅ Received', '[AI ANALYSIS] Raw AI response', '[AI ANALYSIS] Response preview',
+                                                     '[STRATEGY] Bar #', '[STRATEGY] Skipping', '[STRATEGY] Waiting', '[STRATEGY] Current date',
+                                                     'Request parameters', 'took', 'seconds', 'chars']):
+                continue  # 跳过详细日志
+            # 8. 保留其他重要行（非空行且不是详细调试信息）
+            elif line.strip():
+                # 检查是否是日期开头的日志行（可能是交易日志）
+                if len(line) > 10 and (line[4] == '-' or line[0].isdigit()):
+                    # 检查是否包含重要信息
+                    if any(keyword in line.upper() for keyword in ['BUY', 'SELL', 'EXECUTED', 'PROFIT', 'LOSS', 'SIGNAL']):
+                        filtered_lines.append(line)
+                # 保留其他看起来重要的行（不是详细调试信息）
+                elif not any(skip in line for skip in ['[DATA COLLECTION]', '[AI ANALYSIS]', '[STRATEGY]']):
+                    filtered_lines.append(line)
+        
+        return '\n'.join(filtered_lines)
+    
     def append_output(self, text, tag='info'):
         """
-        追加文本到输出框
+        追加文本到输出框（GUI中会自动过滤详细日志）
 
         Args:
             text: 文本内容
             tag: 文本标签（用于着色）
         """
-        self.output_text.insert(tk.END, text, tag)
-        self.output_text.see(tk.END)
-        self.output_text.update_idletasks()
+        # 在GUI中过滤输出，只显示重要信息
+        filtered_text = self._filter_gui_output(text)
+        if filtered_text.strip():  # 只添加非空内容
+            self.output_text.insert(tk.END, filtered_text, tag)
+            self.output_text.see(tk.END)
+            self.output_text.update_idletasks()
 
     def on_closing(self):
         """处理窗口关闭事件"""
@@ -759,8 +865,9 @@ class BacktestGUI:
             self.root.after(0, lambda: self.append_output(params_info, 'info'))
 
             # 创建带参数的策略类
+            # 在GUI中禁用详细日志（verbose_log=False），但保留基本日志（printlog=True）
             class CustomStrategy(strategy_class):
-                params = tuple((k, v) for k, v in strategy_params.items()) + (('printlog', True),)
+                params = tuple((k, v) for k, v in strategy_params.items()) + (('printlog', True), ('verbose_log', False),)
 
             # 捕获标准输出
             output_buffer = io.StringIO()

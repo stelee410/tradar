@@ -17,6 +17,7 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
   - **`strategies/momentum.py`** - 高级动量策略
   - **`strategies/turtle.py`** - 海龟交易策略
   - **`strategies/ai_macd.py`** - 🤖 AI优化的MACD策略（使用大模型优化参数）
+  - **`strategies/ai_sentiment.py`** - 🧠 AI情绪分析策略（使用大模型分析市场情绪）
 - **`backtest.py`** - 回测引擎模块，负责运行回测和性能分析
 - **`main.py`** - 主入口文件，用于运行回测（命令行）
 - **`gui.py`** - 高级GUI界面，支持动态策略参数调整
@@ -33,11 +34,13 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
 
 ## Features
 
-- **8种交易策略**：
+- **9种交易策略**：
   - 7种经典策略：MACD、RSI、MA、Bollinger Bands、Dual Thrust、Momentum、Turtle
-  - 🤖 **AI优化策略**：使用大模型（GPT-4o）自动优化MACD参数
+  - 🤖 **AI MACD策略**：使用大模型（GPT-4o）自动优化MACD参数
+  - 🧠 **AI情绪策略**：使用大模型实时分析市场情绪，智能生成交易信号
 - **4小时K线交易** - 更高频率，更多交易机会
-- **AI参数优化** - 基于5年历史数据，智能推荐最优策略参数
+- **AI参数优化** - 基于历史数据，智能推荐最优策略参数
+- **AI情绪分析** - 综合技术指标，动态判断市场情绪，提供置信度评分
 - Automatic data fetching using Yahoo Finance
 - Comprehensive backtesting with performance metrics
 - Visual charts showing strategy performance
@@ -105,7 +108,7 @@ python gui.py
 **使用步骤**：
 
 **左侧面板（基本参数）**：
-1. 在"Strategy"下拉菜单中选择交易策略（8种策略可选，包括AI MACD）
+1. 在"Strategy"下拉菜单中选择交易策略（9种策略可选，包括2种AI策略）
 2. 输入股票代码（如 AAPL, MSFT, GOOGL）
 3. 设置开始和结束日期（格式：YYYY-MM-DD）
 4. 设置初始资金和佣金率（可选）
@@ -113,9 +116,10 @@ python gui.py
 
 **右侧面板（策略参数）**：
 6. 根据需要调整策略参数（每个策略有不同的可调参数）
-   - 🤖 AI MACD策略：无需手动输入参数，AI会自动优化
-   - 其他策略：可手动调整参数
-7. 参数管理（仅适用于非AI策略）：
+   - 🤖 **AI MACD策略**：无需手动输入参数，AI会自动优化
+   - 🧠 **AI情绪策略**：可调整技术指标和AI分析频率
+   - 其他经典策略：可手动调整所有参数
+7. 参数管理：
    - 点击"Save Params"保存当前参数配置
    - 点击"Load Params"加载已保存的参数
    - 点击"Reset to Defaults"恢复默认参数
@@ -149,7 +153,8 @@ python gui.py
 - Dual Thrust Strategy - 双轨突破策略
 - Momentum Strategy - 高级动量策略
 - Turtle Strategy - 海龟交易策略
-- 🤖 AI MACD Strategy - AI优化的MACD策略（✨ 现已支持GUI！）
+- 🤖 AI MACD Strategy - AI优化的MACD策略（自动优化参数）
+- 🧠 AI Sentiment Strategy - AI情绪分析策略（实时分析市场情绪）
 
 **快捷键**：
 - `Enter` - 运行回测
