@@ -1,6 +1,6 @@
 """
-GUI界面模块
-提供图形化界面用于运行交易策略回测
+GUI界面模块 V2 - 支持动态策略参数调整
+提供图形化界面用于运行交易策略回测，支持自定义策略参数
 """
 
 import tkinter as tk
@@ -30,9 +30,51 @@ STRATEGIES = {
     'Turtle Strategy': TurtleStrategy,
 }
 
+# 策略参数定义（参数名、中文名、默认值、最小值、最大值、描述）
+STRATEGY_PARAMS = {
+    'MACD Strategy': [
+        ('fast_period', 'Fast EMA Period', 12, 5, 50, 'Fast EMA period (快速EMA周期)'),
+        ('slow_period', 'Slow EMA Period', 26, 10, 100, 'Slow EMA period (慢速EMA周期)'),
+        ('signal_period', 'Signal Period', 9, 3, 30, 'Signal line period (信号线周期)'),
+    ],
+    'RSI Strategy': [
+        ('period', 'RSI Period', 14, 5, 50, 'RSI calculation period (RSI计算周期)'),
+        ('oversold', 'Oversold Threshold', 30, 10, 40, 'Oversold threshold (超卖阈值)'),
+        ('overbought', 'Overbought Threshold', 70, 60, 90, 'Overbought threshold (超买阈值)'),
+    ],
+    'MA Strategy': [
+        ('fast_period', 'Fast MA Period', 10, 5, 50, 'Fast moving average period (快速均线周期)'),
+        ('slow_period', 'Slow MA Period', 30, 20, 200, 'Slow moving average period (慢速均线周期)'),
+    ],
+    'Bollinger Bands Strategy': [
+        ('period', 'BB Period', 20, 10, 50, 'Bollinger Bands period (布林带周期)'),
+        ('devfactor', 'Deviation Factor', 2.0, 1.0, 3.0, 'Standard deviation factor (标准差倍数)'),
+    ],
+    'Dual Thrust Strategy': [
+        ('lookback', 'Lookback Days', 4, 2, 10, 'Number of days to look back (回看天数)'),
+        ('k1', 'Upper Coefficient', 0.5, 0.1, 1.0, 'Upper threshold coefficient (上阈值系数)'),
+        ('k2', 'Lower Coefficient', 0.5, 0.1, 1.0, 'Lower threshold coefficient (下阈值系数)'),
+    ],
+    'Momentum Strategy': [
+        ('roc_period', 'ROC Period', 12, 5, 30, 'Rate of Change period (ROC周期)'),
+        ('adx_period', 'ADX Period', 14, 7, 30, 'ADX period (ADX周期)'),
+        ('adx_threshold', 'ADX Threshold', 25, 15, 40, 'ADX threshold for trend strength (ADX趋势强度阈值)'),
+        ('ema_fast', 'Fast EMA', 12, 5, 30, 'Fast EMA period (快速EMA周期)'),
+        ('ema_slow', 'Slow EMA', 26, 15, 50, 'Slow EMA period (慢速EMA周期)'),
+        ('volume_factor', 'Volume Factor', 1.2, 1.0, 2.0, 'Volume confirmation factor (成交量确认因子)'),
+    ],
+    'Turtle Strategy': [
+        ('entry_period', 'Entry Period', 20, 10, 50, 'Entry breakout period (入场突破周期)'),
+        ('exit_period', 'Exit Period', 10, 5, 30, 'Exit breakout period (出场突破周期)'),
+        ('atr_period', 'ATR Period', 14, 7, 30, 'ATR period (ATR周期)'),
+        ('risk_percent', 'Risk Percent', 0.02, 0.01, 0.05, 'Risk per trade (每笔交易风险)'),
+        ('stop_atr', 'Stop Loss ATR', 2.0, 1.0, 4.0, 'Stop loss in ATR units (止损ATR倍数)'),
+    ],
+}
+
 
 class BacktestGUI:
-    """回测GUI应用程序"""
+    """回测GUI应用程序 - 支持动态参数调整"""
 
     def __init__(self, root):
         """
@@ -42,9 +84,13 @@ class BacktestGUI:
             root: tkinter 根窗口
         """
         self.root = root
-        self.root.title("Trading Strategy Backtester")
-        self.root.geometry("900x700")
+        self.root.title("Trading Strategy Backtester - Advanced")
+        self.root.geometry("1100x750")
         self.root.resizable(True, True)
+
+        # 参数输入框字典
+        self.param_widgets = {}
+        self.param_frame = None
 
         # 设置样式
         self.setup_styles()
@@ -89,37 +135,42 @@ class BacktestGUI:
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
         main_frame.columnconfigure(0, weight=1)
+        main_frame.columnconfigure(1, weight=1)
         main_frame.rowconfigure(2, weight=1)
 
         # 标题
         title_label = ttk.Label(main_frame,
-                               text="Trading Strategy Backtester",
+                               text="Trading Strategy Backtester - Advanced",
                                style='Title.TLabel')
-        title_label.grid(row=0, column=0, pady=(0, 15), sticky=tk.W)
+        title_label.grid(row=0, column=0, columnspan=2, pady=(0, 15), sticky=tk.W)
 
-        # 输入区域
-        input_frame = self.create_input_section(main_frame)
-        input_frame.grid(row=1, column=0, sticky=(tk.W, tk.E), pady=(0, 10))
+        # 左侧：基本参数
+        basic_frame = self.create_basic_params_section(main_frame)
+        basic_frame.grid(row=1, column=0, sticky=(tk.W, tk.E, tk.N), pady=(0, 10), padx=(0, 5))
 
-        # 输出区域
+        # 右侧：策略参数
+        strategy_params_frame = self.create_strategy_params_section(main_frame)
+        strategy_params_frame.grid(row=1, column=1, sticky=(tk.W, tk.E, tk.N), pady=(0, 10), padx=(5, 0))
+
+        # 输出区域（跨两列）
         output_frame = self.create_output_section(main_frame)
-        output_frame.grid(row=2, column=0, sticky=(tk.W, tk.E, tk.N, tk.S), pady=(0, 10))
+        output_frame.grid(row=2, column=0, columnspan=2, sticky=(tk.W, tk.E, tk.N, tk.S), pady=(0, 10))
 
-        # 按钮区域
+        # 按钮区域（跨两列）
         button_frame = self.create_button_section(main_frame)
-        button_frame.grid(row=3, column=0, sticky=(tk.W, tk.E))
+        button_frame.grid(row=3, column=0, columnspan=2, sticky=(tk.W, tk.E))
 
-    def create_input_section(self, parent):
+    def create_basic_params_section(self, parent):
         """
-        创建输入区域
+        创建基本参数区域
 
         Args:
             parent: 父组件
 
         Returns:
-            ttk.LabelFrame: 输入框架
+            ttk.LabelFrame: 基本参数框架
         """
-        frame = ttk.LabelFrame(parent, text="Backtest Parameters", padding="10")
+        frame = ttk.LabelFrame(parent, text="Basic Parameters", padding="10")
         frame.columnconfigure(1, weight=1)
 
         row = 0
@@ -134,9 +185,11 @@ class BacktestGUI:
             textvariable=self.strategy_var,
             values=list(STRATEGIES.keys()),
             state='readonly',
-            width=30
+            width=25
         )
         strategy_combo.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=5)
+        # 绑定策略选择变化事件
+        strategy_combo.bind('<<ComboboxSelected>>', self.on_strategy_changed)
         row += 1
 
         # 股票代码
@@ -144,10 +197,8 @@ class BacktestGUI:
             row=row, column=0, sticky=tk.W, pady=5, padx=(0, 10)
         )
         self.symbol_var = tk.StringVar(value='AAPL')
-        symbol_entry = ttk.Entry(frame, textvariable=self.symbol_var, width=30)
+        symbol_entry = ttk.Entry(frame, textvariable=self.symbol_var, width=25)
         symbol_entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=5)
-        ttk.Label(frame, text="(e.g., AAPL, MSFT, GOOGL)",
-                 foreground='gray').grid(row=row, column=2, sticky=tk.W, padx=(10, 0))
         row += 1
 
         # 开始日期
@@ -156,10 +207,8 @@ class BacktestGUI:
         )
         default_start = (datetime.now() - timedelta(days=365*5)).strftime('%Y-%m-%d')
         self.start_date_var = tk.StringVar(value=default_start)
-        start_entry = ttk.Entry(frame, textvariable=self.start_date_var, width=30)
+        start_entry = ttk.Entry(frame, textvariable=self.start_date_var, width=25)
         start_entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=5)
-        ttk.Label(frame, text="(YYYY-MM-DD)",
-                 foreground='gray').grid(row=row, column=2, sticky=tk.W, padx=(10, 0))
         row += 1
 
         # 结束日期
@@ -168,10 +217,8 @@ class BacktestGUI:
         )
         default_end = datetime.now().strftime('%Y-%m-%d')
         self.end_date_var = tk.StringVar(value=default_end)
-        end_entry = ttk.Entry(frame, textvariable=self.end_date_var, width=30)
+        end_entry = ttk.Entry(frame, textvariable=self.end_date_var, width=25)
         end_entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=5)
-        ttk.Label(frame, text="(YYYY-MM-DD)",
-                 foreground='gray').grid(row=row, column=2, sticky=tk.W, padx=(10, 0))
         row += 1
 
         # 初始资金
@@ -179,10 +226,8 @@ class BacktestGUI:
             row=row, column=0, sticky=tk.W, pady=5, padx=(0, 10)
         )
         self.initial_cash_var = tk.StringVar(value='10000.0')
-        cash_entry = ttk.Entry(frame, textvariable=self.initial_cash_var, width=30)
+        cash_entry = ttk.Entry(frame, textvariable=self.initial_cash_var, width=25)
         cash_entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=5)
-        ttk.Label(frame, text="($)",
-                 foreground='gray').grid(row=row, column=2, sticky=tk.W, padx=(10, 0))
         row += 1
 
         # 佣金率
@@ -190,10 +235,8 @@ class BacktestGUI:
             row=row, column=0, sticky=tk.W, pady=5, padx=(0, 10)
         )
         self.commission_var = tk.StringVar(value='0.001')
-        commission_entry = ttk.Entry(frame, textvariable=self.commission_var, width=30)
+        commission_entry = ttk.Entry(frame, textvariable=self.commission_var, width=25)
         commission_entry.grid(row=row, column=1, sticky=(tk.W, tk.E), pady=5)
-        ttk.Label(frame, text="(0.001 = 0.1%)",
-                 foreground='gray').grid(row=row, column=2, sticky=tk.W, padx=(10, 0))
         row += 1
 
         # 是否绘图
@@ -206,6 +249,111 @@ class BacktestGUI:
         plot_check.grid(row=row, column=1, sticky=tk.W, pady=5)
 
         return frame
+
+    def create_strategy_params_section(self, parent):
+        """
+        创建策略参数区域
+
+        Args:
+            parent: 父组件
+
+        Returns:
+            ttk.LabelFrame: 策略参数框架
+        """
+        # 外层容器
+        container = ttk.LabelFrame(parent, text="Strategy Parameters", padding="10")
+        container.columnconfigure(0, weight=1)
+        container.rowconfigure(0, weight=1)
+
+        # 创建可滚动框架
+        canvas = tk.Canvas(container, height=250, bg='#f0f0f0', highlightthickness=0)
+        scrollbar = ttk.Scrollbar(container, orient="vertical", command=canvas.yview)
+        self.param_frame = ttk.Frame(canvas)
+
+        self.param_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+
+        canvas.create_window((0, 0), window=self.param_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        scrollbar.grid(row=0, column=1, sticky=(tk.N, tk.S))
+
+        # 初始化第一个策略的参数
+        self.update_strategy_params()
+
+        return container
+
+    def on_strategy_changed(self, event=None):
+        """策略选择改变时的回调"""
+        self.update_strategy_params()
+
+    def update_strategy_params(self):
+        """根据选中的策略更新参数输入框"""
+        # 清空现有参数框
+        for widget in self.param_frame.winfo_children():
+            widget.destroy()
+        self.param_widgets.clear()
+
+        # 获取当前选中的策略
+        strategy_name = self.strategy_var.get()
+        params = STRATEGY_PARAMS.get(strategy_name, [])
+
+        if not params:
+            ttk.Label(
+                self.param_frame,
+                text="No adjustable parameters for this strategy.",
+                foreground='gray'
+            ).grid(row=0, column=0, columnspan=3, pady=20)
+            return
+
+        # 创建参数输入框
+        for idx, (param_name, label, default, min_val, max_val, desc) in enumerate(params):
+            row = idx
+
+            # 参数标签
+            ttk.Label(
+                self.param_frame,
+                text=f"{label}:",
+                font=('Arial', 9)
+            ).grid(row=row, column=0, sticky=tk.W, pady=3, padx=(0, 10))
+
+            # 参数输入框
+            var = tk.StringVar(value=str(default))
+            entry = ttk.Entry(self.param_frame, textvariable=var, width=10)
+            entry.grid(row=row, column=1, sticky=tk.W, pady=3, padx=(0, 5))
+
+            # 参数范围和描述
+            range_text = f"[{min_val}-{max_val}]"
+            ttk.Label(
+                self.param_frame,
+                text=range_text,
+                foreground='gray',
+                font=('Arial', 8)
+            ).grid(row=row, column=2, sticky=tk.W, pady=3, padx=(5, 0))
+
+            # 保存变量
+            self.param_widgets[param_name] = {
+                'var': var,
+                'min': min_val,
+                'max': max_val,
+                'default': default
+            }
+
+        # 添加重置按钮
+        reset_btn = ttk.Button(
+            self.param_frame,
+            text="Reset to Defaults",
+            command=self.reset_strategy_params
+        )
+        reset_btn.grid(row=len(params), column=0, columnspan=3, pady=10)
+
+    def reset_strategy_params(self):
+        """重置策略参数为默认值"""
+        for param_name, widget_info in self.param_widgets.items():
+            widget_info['var'].set(str(widget_info['default']))
 
     def create_output_section(self, parent):
         """
@@ -225,20 +373,20 @@ class BacktestGUI:
         self.output_text = scrolledtext.ScrolledText(
             frame,
             wrap=tk.WORD,
-            width=80,
-            height=20,
+            width=100,
+            height=18,
             font=('Courier New', 9),
             bg='#1e1e1e',
-            fg='#00ff00',  # 亮绿色
-            insertbackground='#00ff00'  # 光标也设为亮绿色
+            fg='#00ff00',
+            insertbackground='#00ff00'
         )
         self.output_text.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
 
         # 配置文本标签
-        self.output_text.tag_configure('success', foreground='#00ff00')  # 亮绿色
-        self.output_text.tag_configure('error', foreground='#ff0000')  # 亮红色（错误信息）
-        self.output_text.tag_configure('info', foreground='#00ff00')  # 亮绿色
-        self.output_text.tag_configure('warning', foreground='#ffff00')  # 黄色（警告信息）
+        self.output_text.tag_configure('success', foreground='#00ff00')
+        self.output_text.tag_configure('error', foreground='#ff0000')
+        self.output_text.tag_configure('info', foreground='#00ff00')
+        self.output_text.tag_configure('warning', foreground='#ffff00')
 
         return frame
 
@@ -324,7 +472,35 @@ class BacktestGUI:
         except ValueError:
             return False, "Commission must be a number"
 
+        # 验证策略参数
+        for param_name, widget_info in self.param_widgets.items():
+            try:
+                value = float(widget_info['var'].get())
+                min_val = widget_info['min']
+                max_val = widget_info['max']
+
+                if value < min_val or value > max_val:
+                    return False, f"Parameter '{param_name}' must be between {min_val} and {max_val}"
+            except ValueError:
+                return False, f"Parameter '{param_name}' must be a number"
+
         return True, ""
+
+    def get_strategy_params(self):
+        """
+        获取用户设置的策略参数
+
+        Returns:
+            dict: 策略参数字典
+        """
+        params = {}
+        for param_name, widget_info in self.param_widgets.items():
+            value = float(widget_info['var'].get())
+            # 如果参数是整数类型（根据默认值判断），转换为整数
+            if isinstance(widget_info['default'], int):
+                value = int(value)
+            params[param_name] = value
+        return params
 
     def clear_output(self):
         """清空输出文本框"""
@@ -337,24 +513,26 @@ class BacktestGUI:
 
         Args:
             text: 文本内容
-            tag: 文本标签（用于着色，默认为 'info' 显示亮绿色）
+            tag: 文本标签（用于着色）
         """
         self.output_text.insert(tk.END, text, tag)
         self.output_text.see(tk.END)
         self.output_text.update_idletasks()
-    
+
     def on_closing(self):
         """处理窗口关闭事件"""
         if self.running:
-            # 如果回测正在运行，询问用户是否要退出
             if messagebox.askokcancel("Quit", "Backtest is running. Do you want to quit?"):
                 self.running = False
                 self.root.quit()
                 self.root.destroy()
+                import sys
+                sys.exit(0)
         else:
-            # 正常退出
             self.root.quit()
             self.root.destroy()
+            import sys
+            sys.exit(0)
 
     def run_backtest(self):
         """运行回测（在新线程中）"""
@@ -392,20 +570,33 @@ class BacktestGUI:
             commission = float(self.commission_var.get())
             plot = self.plot_var.get()
 
+            # 获取策略参数
+            strategy_params = self.get_strategy_params()
+
+            # 显示策略参数
+            params_info = f"\nStrategy Parameters:\n"
+            for param_name, value in strategy_params.items():
+                params_info += f"  {param_name}: {value}\n"
+            self.root.after(0, lambda: self.append_output(params_info, 'info'))
+
+            # 创建带参数的策略类
+            class CustomStrategy(strategy_class):
+                params = tuple((k, v) for k, v in strategy_params.items()) + (('printlog', True),)
+
             # 捕获标准输出
             output_buffer = io.StringIO()
             error_buffer = io.StringIO()
 
             with redirect_stdout(output_buffer), redirect_stderr(error_buffer):
-                # 运行回测（先不绘图，等显示完信息后再绘图）
+                # 运行回测
                 engine, results = run_backtest(
-                    strategy_class=strategy_class,
+                    strategy_class=CustomStrategy,
                     symbol=symbol,
                     start_date=start_date,
                     end_date=end_date,
                     initial_cash=initial_cash,
                     commission=commission,
-                    plot=False  # 先不绘图，等显示完信息后再绘图
+                    plot=False
                 )
 
             # 显示输出
@@ -421,7 +612,6 @@ class BacktestGUI:
             # 检查结果并显示交易总结
             if engine is not None and results is not None:
                 try:
-                    # 添加成功消息
                     self.root.after(0, lambda: self.append_output(
                         "\n" + "="*80 + "\n", 'success'
                     ))
@@ -431,19 +621,18 @@ class BacktestGUI:
                     self.root.after(0, lambda: self.append_output(
                         "="*80 + "\n", 'success'
                     ))
-                    
+
                     # 获取并显示详细的交易总结
                     summary = engine.get_results_summary(results)
                     self.root.after(0, lambda: self.append_output(summary, 'info'))
-                    
-                    # 如果用户选择了显示图表，在显示完信息后再绘图
+
+                    # 如果用户选择了显示图表
                     if plot:
                         self.root.after(0, lambda: self.append_output(
                             "\nGenerating charts...\n", 'info'
                         ))
-                        # 使用 after 延迟绘图，确保文本先显示
                         self.root.after(100, lambda: self._plot_backtest(engine))
-                    
+
                     self.root.after(0, lambda: self.status_var.set("Completed"))
                 except Exception as e:
                     import traceback
@@ -473,17 +662,15 @@ class BacktestGUI:
         finally:
             self.running = False
             self.root.after(0, lambda: self.run_button.config(state='normal'))
-    
+
     def _plot_backtest(self, engine):
         """
         在主线程中绘制回测图表
-        （通过 root.after 调用，确保在主线程中执行）
-        
+
         Args:
             engine: BacktestEngine 实例
         """
         try:
-            # 在新线程中绘图，避免阻塞 GUI
             def plot_thread():
                 try:
                     engine.plot()
@@ -492,7 +679,7 @@ class BacktestGUI:
                         f"\nWarning: Could not generate chart: {str(e)}\n",
                         'warning'
                     ))
-            
+
             threading.Thread(target=plot_thread, daemon=True).start()
         except Exception as e:
             self.root.after(0, lambda: self.append_output(
@@ -503,12 +690,20 @@ class BacktestGUI:
 
 def main():
     """主函数"""
+    import sys
+    import os
+    
     root = tk.Tk()
     app = BacktestGUI(root)
+    
     try:
         root.mainloop()
     except KeyboardInterrupt:
-        pass
+        print("\nInterrupted by user")
+    except Exception as e:
+        print(f"Error: {e}")
+        import traceback
+        traceback.print_exc()
     finally:
         # 确保程序正常退出
         try:
@@ -516,8 +711,13 @@ def main():
             root.destroy()
         except:
             pass
-        import sys
-        sys.exit(0)
+        
+        # 确保所有线程和进程都退出
+        try:
+            sys.exit(0)
+        except:
+            # 如果 sys.exit 失败，使用强制退出
+            os._exit(0)
 
 
 if __name__ == '__main__':
