@@ -5,12 +5,14 @@
 """
 
 import argparse
+import os
 from strategies import (
     MACDStrategy, RSIStrategy, MAStrategy,
     BollingerBandsStrategy, DualThrustStrategy,
-    MomentumStrategy, TurtleStrategy
+    MomentumStrategy, TurtleStrategy, AIMACDStrategy
 )
 from backtest import run_backtest
+from strategies.ai_macd import run_ai_macd_backtest
 
 
 # 策略映射字典
@@ -22,6 +24,7 @@ STRATEGIES = {
     'dual_thrust': DualThrustStrategy,
     'momentum': MomentumStrategy,
     'turtle': TurtleStrategy,
+    'ai_macd': AIMACDStrategy,
 }
 
 
@@ -123,24 +126,44 @@ def main():
     
     # 解析参数
     args = parser.parse_args()
-    
+
     # 获取策略类
     try:
         strategy_class = get_strategy_class(args.strategy)
     except ValueError as e:
         print(f"Error: {e}")
         return
-    
-    # 运行回测
-    run_backtest(
-        strategy_class=strategy_class,
-        symbol=args.symbol,
-        start_date=args.start_date,
-        end_date=args.end_date,
-        initial_cash=args.initial_cash,
-        commission=args.commission,
-        plot=not args.no_plot
-    )
+
+    # 如果是AI MACD策略，使用专门的运行函数
+    if args.strategy == 'ai_macd':
+        api_key = os.getenv('OPENAI_API_KEY')
+        if not api_key:
+            print("\n⚠️  警告: 未设置 OPENAI_API_KEY 环境变量")
+            print("   将使用默认MACD参数而非AI优化参数")
+            print("\n如何设置API密钥:")
+            print("   Windows: set OPENAI_API_KEY=your-api-key-here")
+            print("   Linux/Mac: export OPENAI_API_KEY=your-api-key-here\n")
+
+        run_ai_macd_backtest(
+            symbol=args.symbol,
+            start_date=args.start_date,
+            end_date=args.end_date,
+            initial_cash=args.initial_cash,
+            commission=args.commission,
+            api_key=api_key,
+            show_plot=not args.no_plot
+        )
+    else:
+        # 运行普通回测
+        run_backtest(
+            strategy_class=strategy_class,
+            symbol=args.symbol,
+            start_date=args.start_date,
+            end_date=args.end_date,
+            initial_cash=args.initial_cash,
+            commission=args.commission,
+            plot=not args.no_plot
+        )
 
 
 if __name__ == '__main__':

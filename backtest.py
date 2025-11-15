@@ -22,19 +22,23 @@ class BacktestEngine:
         self.commission = commission
         self.cerebro = None
     
-    def setup(self, strategy_class, data):
+    def setup(self, strategy_class, data, strategy_params=None):
         """
         设置回测环境
         
         Args:
             strategy_class: 策略类
             data: pandas.DataFrame 格式的数据
+            strategy_params: 策略参数字典（可选）
         """
         # 创建 Cerebro 引擎
         self.cerebro = bt.Cerebro()
         
-        # 添加策略
-        self.cerebro.addstrategy(strategy_class)
+        # 添加策略（如果提供了参数，则传递参数）
+        if strategy_params:
+            self.cerebro.addstrategy(strategy_class, **strategy_params)
+        else:
+            self.cerebro.addstrategy(strategy_class)
         
         # 转换数据为 backtrader 格式
         data_bt = bt.feeds.PandasData(dataname=data)
@@ -292,7 +296,7 @@ class BacktestEngine:
 
 
 def run_backtest(strategy_class, symbol, start_date, end_date,
-                 initial_cash=10000.0, commission=0.001, plot=True):
+                 initial_cash=10000.0, commission=0.001, plot=True, strategy_params=None):
     """
     便捷函数：运行完整的回测流程
     
@@ -304,6 +308,7 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
         initial_cash: 初始资金
         commission: 佣金率
         plot: 是否绘制图表
+        strategy_params: 策略参数字典（可选）
     
     Returns:
         tuple: (BacktestEngine, results) 回测引擎实例和结果，失败时返回 (None, None)
@@ -316,6 +321,8 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
     print(f"Period: {start_date} to {end_date}")
     print(f"Initial Capital: ${initial_cash:,.2f}")
     print(f"Commission: {commission*100}%")
+    if strategy_params:
+        print(f"Strategy Parameters: {strategy_params}")
     print(f"{'='*80}\n")
     
     # 获取数据
@@ -325,7 +332,7 @@ def run_backtest(strategy_class, symbol, start_date, end_date,
     
     # 创建并设置回测引擎
     engine = BacktestEngine(initial_cash=initial_cash, commission=commission)
-    engine.setup(strategy_class, data)
+    engine.setup(strategy_class, data, strategy_params=strategy_params)
     
     # 运行回测
     results = engine.run()

@@ -16,6 +16,7 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
   - **`strategies/dual_thrust.py`** - 双轨突破策略
   - **`strategies/momentum.py`** - 高级动量策略
   - **`strategies/turtle.py`** - 海龟交易策略
+  - **`strategies/ai_macd.py`** - 🤖 AI优化的MACD策略（使用大模型优化参数）
 - **`backtest.py`** - 回测引擎模块，负责运行回测和性能分析
 - **`main.py`** - 主入口文件，用于运行回测（命令行）
 - **`gui.py`** - 高级GUI界面，支持动态策略参数调整
@@ -32,8 +33,11 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
 
 ## Features
 
-- **7种经典交易策略**：MACD、RSI、MA、Bollinger Bands、Dual Thrust、Momentum、Turtle
+- **8种交易策略**：
+  - 7种经典策略：MACD、RSI、MA、Bollinger Bands、Dual Thrust、Momentum、Turtle
+  - 🤖 **AI优化策略**：使用大模型（GPT-4o）自动优化MACD参数
 - **4小时K线交易** - 更高频率，更多交易机会
+- **AI参数优化** - 基于5年历史数据，智能推荐最优策略参数
 - Automatic data fetching using Yahoo Finance
 - Comprehensive backtesting with performance metrics
 - Visual charts showing strategy performance
@@ -48,7 +52,39 @@ A Python-based MACD (Moving Average Convergence Divergence) trading strategy wit
 pip install -r requirements.txt
 ```
 
+2. (可选) 如果要使用AI优化策略，设置OpenAI API密钥:
+```bash
+# Windows
+set OPENAI_API_KEY=your-api-key-here
+
+# Linux/Mac
+export OPENAI_API_KEY=your-api-key-here
+```
+
 ## Usage
+
+### 🤖 方式 0: 使用AI优化的MACD策略（新功能！）
+
+```bash
+# 1. 设置API密钥（必需）
+set OPENAI_API_KEY=your-api-key-here
+
+# 2. 运行测试脚本
+python test_ai_macd.py
+
+# 或使用命令行
+python main.py --strategy ai_macd --symbol AAPL --start-date 2024-01-01 --end-date 2024-12-31
+```
+
+**特性**：
+- ✅ 自动验证回测时间不超过1年
+- ✅ 基于5年历史数据分析股票特征
+- ✅ AI智能推荐最优MACD参数（fast/slow/signal）
+- ✅ 一键完成优化和回测
+
+**详细说明**: 查看 [AI_MACD_GUIDE.md](AI_MACD_GUIDE.md)
+
+---
 
 ### 方式 1: 使用GUI界面（最简单，推荐）
 
@@ -64,11 +100,12 @@ python gui.py
 - ✨ 实时参数验证 - 输入即时检查
 - ✨ 可滚动参数面板 - 支持多参数策略
 - ✨ 左右分栏布局 - 基本参数与策略参数分开显示
+- 🤖 **AI优化策略** - 支持AI MACD，自动优化参数并显示在输出面板
 
 **使用步骤**：
 
 **左侧面板（基本参数）**：
-1. 在"Strategy"下拉菜单中选择交易策略（7种策略可选）
+1. 在"Strategy"下拉菜单中选择交易策略（8种策略可选，包括AI MACD）
 2. 输入股票代码（如 AAPL, MSFT, GOOGL）
 3. 设置开始和结束日期（格式：YYYY-MM-DD）
 4. 设置初始资金和佣金率（可选）
@@ -76,7 +113,9 @@ python gui.py
 
 **右侧面板（策略参数）**：
 6. 根据需要调整策略参数（每个策略有不同的可调参数）
-7. 参数管理：
+   - 🤖 AI MACD策略：无需手动输入参数，AI会自动优化
+   - 其他策略：可手动调整参数
+7. 参数管理（仅适用于非AI策略）：
    - 点击"Save Params"保存当前参数配置
    - 点击"Load Params"加载已保存的参数
    - 点击"Reset to Defaults"恢复默认参数
@@ -110,6 +149,7 @@ python gui.py
 - Dual Thrust Strategy - 双轨突破策略
 - Momentum Strategy - 高级动量策略
 - Turtle Strategy - 海龟交易策略
+- 🤖 AI MACD Strategy - AI优化的MACD策略（✨ 现已支持GUI！）
 
 **快捷键**：
 - `Enter` - 运行回测
@@ -120,6 +160,9 @@ python gui.py
 ```bash
 # 运行 MACD 策略（默认）
 python main.py --strategy macd
+
+# 运行 AI 优化的 MACD 策略
+python main.py --strategy ai_macd --start-date 2024-01-01 --end-date 2024-12-31
 
 # 运行 RSI 策略
 python main.py --strategy rsi

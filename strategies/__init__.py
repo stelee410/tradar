@@ -10,6 +10,7 @@ from .bollinger import BollingerBandsStrategy
 from .dual_thrust import DualThrustStrategy
 from .momentum import MomentumStrategy
 from .turtle import TurtleStrategy
+from .ai_macd import AIMACDStrategy
 
 __all__ = [
     'MACDStrategy',
@@ -18,6 +19,7 @@ __all__ = [
     'BollingerBandsStrategy',
     'DualThrustStrategy',
     'MomentumStrategy',
-    'TurtleStrategy'
+    'TurtleStrategy',
+    'AIMACDStrategy'
 ]
 

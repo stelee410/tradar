@@ -16,9 +16,10 @@ from contextlib import redirect_stdout, redirect_stderr
 from strategies import (
     MACDStrategy, RSIStrategy, MAStrategy,
     BollingerBandsStrategy, DualThrustStrategy,
-    MomentumStrategy, TurtleStrategy
+    MomentumStrategy, TurtleStrategy, AIMACDStrategy
 )
 from backtest import run_backtest
+from strategies.ai_macd import run_ai_macd_backtest, optimize_macd_with_ai, validate_backtest_period
 
 
 # 策略映射字典
@@ -30,6 +31,7 @@ STRATEGIES = {
     'Dual Thrust Strategy': DualThrustStrategy,
     'Momentum Strategy': MomentumStrategy,
     'Turtle Strategy': TurtleStrategy,
+    'AI MACD Strategy': AIMACDStrategy,
 }
 
 # 策略参数定义（参数名、中文名、默认值、最小值、最大值、描述）
@@ -72,6 +74,9 @@ STRATEGY_PARAMS = {
         ('atr_period', 'ATR Period', 84, 42, 180, 'ATR period (ATR周期 - 4h)'),
         ('risk_percent', 'Risk Percent', 0.02, 0.01, 0.05, 'Risk per trade (每笔交易风险)'),
         ('stop_atr', 'Stop Loss ATR', 2.0, 1.0, 4.0, 'Stop loss in ATR units (止损ATR倍数)'),
+    ],
+    'AI MACD Strategy': [
+        # AI MACD策略不需要用户输入参数，由AI自动优化
     ],
 }
 
@@ -314,11 +319,28 @@ class BacktestGUI:
         params = STRATEGY_PARAMS.get(strategy_name, [])
 
         if not params:
-            ttk.Label(
-                self.param_frame,
-                text="No adjustable parameters for this strategy.",
-                foreground='gray'
-            ).grid(row=0, column=0, columnspan=3, pady=20)
+            # 特殊处理AI MACD策略
+            if strategy_name == 'AI MACD Strategy':
+                info_text = "🤖 AI-Optimized Strategy\n\n"
+                info_text += "Parameters will be automatically optimized by AI based on 5-year historical data.\n\n"
+                info_text += "Requirements:\n"
+                info_text += "• Backtest period ≤ 1 year\n"
+                info_text += "• OPENAI_API_KEY environment variable set\n\n"
+                info_text += "The optimized parameters will be displayed in the output panel."
+
+                ttk.Label(
+                    self.param_frame,
+                    text=info_text,
+                    foreground='#0066cc',
+                    justify=tk.LEFT,
+                    font=('Arial', 9)
+                ).grid(row=0, column=0, columnspan=3, pady=20, padx=10)
+            else:
+                ttk.Label(
+                    self.param_frame,
+                    text="No adjustable parameters for this strategy.",
+                    foreground='gray'
+                ).grid(row=0, column=0, columnspan=3, pady=20)
             return
 
         # 创建参数输入框
@@ -713,13 +735,19 @@ class BacktestGUI:
 
             # 获取参数
             strategy_name = self.strategy_var.get()
-            strategy_class = STRATEGIES[strategy_name]
             symbol = self.symbol_var.get().strip().upper()
             start_date = self.start_date_var.get()
             end_date = self.end_date_var.get()
             initial_cash = float(self.initial_cash_var.get())
             commission = float(self.commission_var.get())
             plot = self.plot_var.get()
+
+            # 特殊处理AI MACD策略
+            if strategy_name == 'AI MACD Strategy':
+                self._run_ai_macd_backtest(symbol, start_date, end_date, initial_cash, commission, plot)
+                return
+
+            strategy_class = STRATEGIES[strategy_name]
 
             # 获取策略参数
             strategy_params = self.get_strategy_params()
@@ -814,6 +842,184 @@ class BacktestGUI:
             self.running = False
             self.root.after(0, lambda: self.run_button.config(state='normal'))
 
+    def _run_ai_macd_backtest(self, symbol, start_date, end_date, initial_cash, commission, plot):
+        """运行AI优化的MACD回测"""
+        try:
+            # 1. 验证时间范围
+            self.root.after(0, lambda: self.append_output(
+                "\n" + "="*80 + "\n🤖 AI-Optimized MACD Strategy\n" + "="*80 + "\n",
+                'info'
+            ))
+
+            self.root.after(0, lambda: self.append_output(
+                "\nStep 1: Validating backtest period...\n",
+                'info'
+            ))
+
+            try:
+                validate_backtest_period(start_date, end_date)
+                self.root.after(0, lambda: self.append_output(
+                    f"✅ Time range is valid: {start_date} to {end_date}\n",
+                    'success'
+                ))
+            except ValueError as e:
+                self.root.after(0, lambda: self.append_output(
+                    f"❌ {str(e)}\n",
+                    'error'
+                ))
+                self.root.after(0, lambda: self.status_var.set("Failed"))
+                return
+
+            # 2. 使用AI优化参数
+            self.root.after(0, lambda: self.append_output(
+                "\nStep 2: Using AI to optimize MACD parameters...\n",
+                'info'
+            ))
+
+            # 检查环境变量 - 使用多种方法
+            api_key = None
+            
+            # 方法1: os.getenv
+            api_key = os.getenv('OPENAI_API_KEY')
+            if not api_key:
+                # 方法2: os.environ.get
+                api_key = os.environ.get('OPENAI_API_KEY')
+            if not api_key:
+                # 方法3: 直接访问 os.environ
+                api_key = os.environ.get('OPENAI_API_KEY', None)
+            
+            # 调试信息：显示所有环境变量键（包含 OPENAI 的）
+            debug_info = "Environment variable check:\n"
+            debug_info += f"  os.getenv('OPENAI_API_KEY'): {os.getenv('OPENAI_API_KEY') is not None}\n"
+            debug_info += f"  'OPENAI_API_KEY' in os.environ: {'OPENAI_API_KEY' in os.environ}\n"
+            openai_vars = [k for k in os.environ.keys() if 'OPENAI' in k.upper()]
+            debug_info += f"  Found {len(openai_vars)} environment variable(s) containing 'OPENAI': {openai_vars}\n"
+            self.root.after(0, lambda info=debug_info: self.append_output(info, 'info'))
+            
+            if api_key:
+                # 显示环境变量已设置（隐藏实际值，只显示前10个字符）
+                masked_key = api_key[:10] + "..." if len(api_key) > 10 else api_key
+                self.root.after(0, lambda k=masked_key: self.append_output(
+                    f"✅ OPENAI_API_KEY is set: {k}\n",
+                    'success'
+                ))
+            else:
+                self.root.after(0, lambda: self.append_output(
+                    "⚠️  Warning: OPENAI_API_KEY not set, using default parameters\n",
+                    'warning'
+                ))
+                self.root.after(0, lambda: self.append_output(
+                    "💡 Tip: Set OPENAI_API_KEY environment variable to use AI optimization\n",
+                    'info'
+                ))
+                self.root.after(0, lambda: self.append_output(
+                    "   You may need to restart your IDE/editor after setting the environment variable.\n",
+                    'info'
+                ))
+
+            # 捕获AI优化过程的输出
+            output_buffer = io.StringIO()
+            with redirect_stdout(output_buffer):
+                optimal_params = optimize_macd_with_ai(symbol, start_date=start_date, end_date=end_date, api_key=api_key)
+
+            # 显示AI优化过程的输出
+            ai_output = output_buffer.getvalue()
+            if ai_output:
+                self.root.after(0, lambda o=ai_output: self.append_output(o, 'info'))
+
+            # 显示优化后的参数
+            params_info = "\n📊 AI-Optimized Parameters:\n"
+            params_info += f"  Fast Period: {optimal_params['fast_period']}\n"
+            params_info += f"  Slow Period: {optimal_params['slow_period']}\n"
+            params_info += f"  Signal Period: {optimal_params['signal_period']}\n\n"
+            self.root.after(0, lambda p=params_info: self.append_output(p, 'success'))
+
+            # 3. 运行回测
+            self.root.after(0, lambda: self.append_output(
+                "Step 3: Running backtest with optimized parameters...\n\n",
+                'info'
+            ))
+
+            # 捕获回测输出
+            output_buffer = io.StringIO()
+            error_buffer = io.StringIO()
+
+            with redirect_stdout(output_buffer), redirect_stderr(error_buffer):
+                engine, results = run_backtest(
+                    strategy_class=AIMACDStrategy,
+                    symbol=symbol,
+                    start_date=start_date,
+                    end_date=end_date,
+                    initial_cash=initial_cash,
+                    commission=commission,
+                    plot=False,
+                    strategy_params=optimal_params
+                )
+
+            # 显示输出
+            output = output_buffer.getvalue()
+            errors = error_buffer.getvalue()
+
+            if output:
+                self.root.after(0, lambda o=output: self.append_output(o, 'info'))
+
+            if errors:
+                self.root.after(0, lambda e=errors: self.append_output(f"\nErrors:\n{e}", 'error'))
+
+            # 检查结果并显示交易总结
+            if engine is not None and results is not None:
+                try:
+                    self.root.after(0, lambda: self.append_output(
+                        "\n" + "="*80 + "\n", 'success'
+                    ))
+                    self.root.after(0, lambda: self.append_output(
+                        "✅ AI-Optimized backtest completed successfully!\n", 'success'
+                    ))
+                    self.root.after(0, lambda: self.append_output(
+                        "="*80 + "\n", 'success'
+                    ))
+
+                    # 获取并显示详细的交易总结
+                    summary = engine.get_results_summary(results)
+                    self.root.after(0, lambda s=summary: self.append_output(s, 'info'))
+
+                    # 如果用户选择了显示图表
+                    if plot:
+                        self.root.after(0, lambda: self.append_output(
+                            "\nGenerating charts...\n", 'info'
+                        ))
+                        self.root.after(100, lambda: self._plot_backtest(engine))
+
+                    self.root.after(0, lambda: self.status_var.set("Completed"))
+
+                except Exception as e:
+                    import traceback
+                    error_msg = f"\nWarning: Error generating summary:\n{str(e)}\n"
+                    error_msg += f"Traceback:\n{traceback.format_exc()}\n"
+                    self.root.after(0, lambda m=error_msg: self.append_output(m, 'warning'))
+                    self.root.after(0, lambda: self.status_var.set("Completed with warnings"))
+            else:
+                self.root.after(0, lambda: self.append_output(
+                    "\nBacktest failed. Please check the error messages above.\n",
+                    'error'
+                ))
+                self.root.after(0, lambda: self.status_var.set("Failed"))
+
+        except Exception as e:
+            import traceback
+            error_msg = f"\n{'='*80}\n"
+            error_msg += f"ERROR: {str(e)}\n"
+            error_msg += f"{'='*80}\n"
+            error_msg += "Traceback:\n"
+            error_msg += traceback.format_exc()
+            error_msg += f"{'='*80}\n"
+            self.root.after(0, lambda m=error_msg: self.append_output(m, 'error'))
+            self.root.after(0, lambda: self.status_var.set("Error"))
+
+        finally:
+            self.running = False
+            self.root.after(0, lambda: self.run_button.config(state='normal'))
+
     def _plot_backtest(self, engine):
         """
         在主线程中绘制回测图表
@@ -839,10 +1045,63 @@ class BacktestGUI:
             ))
 
 
+def _load_env_from_registry():
+    """从 Windows 注册表加载环境变量（如果当前进程没有读取到）"""
+    if sys.platform != 'win32':
+        return
+    
+    try:
+        import winreg
+        
+        # 如果环境变量已经存在，不需要从注册表读取
+        if 'OPENAI_API_KEY' in os.environ:
+            return
+        
+        # 尝试从用户级环境变量读取
+        try:
+            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment")
+            try:
+                value, _ = winreg.QueryValueEx(key, "OPENAI_API_KEY")
+                os.environ['OPENAI_API_KEY'] = value
+                print(f"[GUI] Loaded OPENAI_API_KEY from User environment")
+            except FileNotFoundError:
+                pass
+            finally:
+                winreg.CloseKey(key)
+        except Exception:
+            pass
+        
+        # 如果用户级没有，尝试从系统级读取
+        if 'OPENAI_API_KEY' not in os.environ:
+            try:
+                key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
+                try:
+                    value, _ = winreg.QueryValueEx(key, "OPENAI_API_KEY")
+                    os.environ['OPENAI_API_KEY'] = value
+                    print(f"[GUI] Loaded OPENAI_API_KEY from System environment")
+                except FileNotFoundError:
+                    pass
+                finally:
+                    winreg.CloseKey(key)
+            except PermissionError:
+                pass
+            except Exception:
+                pass
+    except ImportError:
+        # winreg 不可用（非 Windows 系统）
+        pass
+    except Exception as e:
+        # 忽略所有错误，不影响 GUI 启动
+        pass
+
+
 def main():
     """主函数"""
     import sys
     import os
+    
+    # 尝试从注册表加载环境变量
+    _load_env_from_registry()
     
     root = tk.Tk()
     app = BacktestGUI(root)
